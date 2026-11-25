@@ -18,7 +18,7 @@ et mises en cache dans `data/energydata_complete.csv` (non versionné).
 ## Ordre d'exécution des notebooks
 1. `notebooks/01_eda.ipynb` — exploration des données (A)
 2. `notebooks/02_preprocessing.ipynb` — preprocessing et features (A)
-3. `notebooks/03_baselines.ipynb` — baselines (persistance, moyenne par heure) et pipeline d'évaluation (B)
+3. `notebooks/03_supervised.ipynb` — baselines (persistance, moyenne par heure) et pipeline d'évaluation (B)
 4. `notebooks/04_kmeans.ipynb` — clustering K-Means des profils journaliers (A)
 5. `notebooks/05_modeles.ipynb` — 5 modèles supervisés, comparaison, ablations (B)
 

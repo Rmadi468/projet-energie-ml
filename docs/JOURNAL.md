@@ -1,6 +1,34 @@
 # Journal de bord
 <!-- Une entrée par session, la plus récente en haut -->
 
+## 2026-11-25 — Fares & Samir — café 1
+- **Fait :**
+  - Présentation et relecture de l'EDA (`notebooks/01_eda.ipynb`, 4 figures dans `results/figures/`).
+  - 4 décisions figées, ajoutées dans CLAUDE.md ; LEXIQUE complété (horizon, train/validation/test, features, lag, moyenne glissante, fuite de données, log, variables placebo…).
+- **Décisions :**
+  1. Cible : `Appliances` brute ; le log sera testé plus tard comme amélioration.
+  2. Horizon : t+1h (prédire la consommation 6 pas de 10 min plus tard).
+  3. Split chronologique 70/15/15, jamais de shuffle.
+  4. Features : capteurs + calendrier (heure, jour, week-end) + lags passés (conso à t, t-1h, t-24h, moyenne glissante sur 1h) ; on garde `rv1`/`rv2`.
+- **Conclusions de l'EDA (5 points) :**
+  1. Données propres et régulières : 19 735 mesures du 11/01 au 27/05/2016, pas fixe de 10 min, 0 valeur manquante, 0 doublon.
+  2. Cible très asymétrique : médiane 60 Wh, moyenne 98, max 1 080, ~10 % de pics > 200 Wh (skewness 3,4 → 1,2 après log) ; mesurée par paliers de 10 Wh. On garde les pics (vrais usages).
+  3. Fort rythme journalier (~48 Wh à 3 h → ~190 Wh à 18 h) ; effet du jour de la semaine faible.
+  4. Corrélations linéaires faibles avec les variables (max r = 0,23 pour `lights`), mais forte autocorrélation (0,76 à 10 min) → les lags et la persistance seront forts.
+  5. Variables redondantes : `T6` ≈ `T_out` (r = 0,97), humidités entre elles (0,85–0,90) → scaler dans un Pipeline pour KNN/SVR.
+- **Vérification rv1 == rv2 :** `(df["rv1"] == df["rv2"]).all()` → **True**. Les deux colonnes sont strictement identiques (une seule variable placebo, dupliquée), corrélation avec la cible ≈ −0,009 (bruit pur). On les garde comme témoins de sur-apprentissage.
+- **Répartition jusqu'au café 2 :**
+  - **Personne A (Fares) — branche `partie-a` :**
+    - `src/features.py` : variables calendrier (heure, jour, week-end), lags passés (t, t-1h, t-24h, moyenne glissante 1h) avec `shift()`, cible décalée t+1h, suppression des lignes vides
+    - `src/split.py` : découpage chronologique 70/15/15
+    - `notebooks/02_preprocessing.ipynb` qui les utilise et **vérifie** qu'aucune feature n'utilise d'information future
+  - **Personne B (Samir) — branche `partie-b` :**
+    - `src/evaluate.py` : MAE, RMSE, R², temps d'entraînement et de prédiction, sauvegarde dans `results/metrics.csv`
+    - `notebooks/03_supervised.ipynb` avec les 2 baselines (persistance et moyenne par heure de la journée)
+    - en attendant `src/features.py`, utiliser un split chronologique simple, à remplacer ensuite
+- **Blocages / questions :** à trancher : retirer ou non les 6 lignes à la frontière train/validation (leur cible t+1h tombe dans la validation) ; variables calendrier calculées à t ou à t+1h.
+- **Prochaine étape :** chacun sur sa branche ; fusion au café 2 (29-30/11).
+
 ## 2026-11-25 — Fares — distance (EDA)
 - **Fait :** notebook `01_eda.ipynb` (chargement, qualité, sens des colonnes, cible, profils temporels, corrélations, conclusion) ; 4 figures dans `results/figures/` ; 20 notions ajoutées au LEXIQUE ; noms ajoutés dans CLAUDE.md (A = Fares, B = Samir).
 - **Décisions :** les corrélations/autocorrélations de l'EDA sont calculées sur le train (70 %) uniquement, pour éviter une fuite. On garde les pics de consommation (vrais usages, pas des erreurs).

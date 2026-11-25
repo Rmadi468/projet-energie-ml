@@ -21,6 +21,13 @@ Planning et étapes : docs/ROADMAP.md. Historique et décisions : docs/JOURNAL.m
   Davies–Bouldin, stabilité
 - random_state = 42 partout
 
+### Décisions du Café 1
+1. Cible : `Appliances` brute ; le log (`log1p`) sera testé plus tard comme amélioration (ablation)
+2. Horizon : t+1h → prédire `Appliances` 6 pas de 10 min plus tard (cible = `Appliances.shift(-6)`)
+3. Split chronologique 70/15/15 (train/validation/test), jamais de shuffle
+4. Features : capteurs + calendrier (heure, jour, week-end) + lags passés (conso à t, t-1h, t-24h,
+   moyenne glissante sur la dernière heure) ; on garde `rv1`/`rv2` (témoins de bruit)
+
 ## Mode apprentissage (IMPORTANT)
 Nous sommes débutants en ML et voulons apprendre, pas juste livrer.
 1. Avant d'implémenter une notion ML, l'expliquer simplement (analogie + pourquoi on en a besoin ici).
