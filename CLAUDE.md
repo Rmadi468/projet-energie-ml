@@ -2,8 +2,13 @@
 
 ## Contexte
 Projet de Machine Learning en binôme (IDS4). Sujet complet : docs/sujet.pdf.
+Le PDF docs/sujet.pdf contient 7 sujets : nous traitons uniquement le
+Sujet 2 « Prévision de la consommation énergétique » (page 5). Les
+sections I à VI (méthodes, travail commun, métriques, livrables,
+calendrier) s'appliquent à tous les sujets.
 Dépôt Classroom : 06/12 minuit. Soutenance : 08/12.
 Planning et étapes : docs/ROADMAP.md. Historique et décisions : docs/JOURNAL.md.
+
 
 ## Équipe et répartition
 - Personne A (Fares) : EDA, preprocessing, K-Means, démo Streamlit (notebooks 01, 02, 04, app/)
@@ -36,6 +41,9 @@ Nous sommes débutants en ML et voulons apprendre, pas juste livrer.
 4. Ajouter chaque nouvelle notion à docs/LEXIQUE.md (définition simple + pourquoi dans ce projet).
 5. Signaler tout risque de fuite de données.
 
+
+
 ## Fin de session
 Toujours : mettre à jour docs/JOURNAL.md (date, qui, fait, décisions, blocages, prochaine étape),
 puis commit avec un message clair.
+
