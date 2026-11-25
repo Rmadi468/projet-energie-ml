@@ -221,3 +221,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- Projet energie-ml ---
+# On ne versionne pas les données (on garde seulement le dossier vide)
+data/*
+!data/.gitkeep
+.venv/

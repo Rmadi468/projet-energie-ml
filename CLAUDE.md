@@ -1,0 +1,34 @@
+# Projet ML IDS4 — Prévision de la consommation énergétique (Sujet 2)
+
+## Contexte
+Projet de Machine Learning en binôme (IDS4). Sujet complet : docs/sujet.pdf.
+Dépôt Classroom : 06/12 minuit. Soutenance : 08/12.
+Planning et étapes : docs/ROADMAP.md. Historique et décisions : docs/JOURNAL.md.
+
+## Équipe et répartition
+- Personne A : EDA, preprocessing, K-Means, démo Streamlit (notebooks 01, 02, 04, app/)
+- Personne B : baselines, 5 modèles supervisés, comparaison, ablations (notebooks 03, 05)
+- Ne jamais modifier le notebook de l'autre ; le code commun va dans src/.
+
+## Décisions figées
+- Dataset : Appliances Energy Prediction (UCI), cible `Appliances` (Wh / 10 min)
+- Tâche : régression ; modèles : DecisionTree, KNN, SVR, RandomForest, XGBoost + baselines
+  (persistance, moyenne par heure)
+- Split chronologique 70/15/15, jamais de shuffle ; tuning avec TimeSeriesSplit
+- Scaler ajusté sur le train uniquement, dans un Pipeline scikit-learn
+- K-Means sur profils journaliers (24 valeurs horaires/jour), sans utiliser la cible pour l'entraînement
+- Métriques : MAE, RMSE, R² + temps d'entraînement/prédiction ; K-Means : inertie, silhouette,
+  Davies–Bouldin, stabilité
+- random_state = 42 partout
+
+## Mode apprentissage (IMPORTANT)
+Nous sommes débutants en ML et voulons apprendre, pas juste livrer.
+1. Avant d'implémenter une notion ML, l'expliquer simplement (analogie + pourquoi on en a besoin ici).
+2. Coder par petites étapes, avec des commentaires en français.
+3. Après chaque étape, poser 1 question de vérification de compréhension.
+4. Ajouter chaque nouvelle notion à docs/LEXIQUE.md (définition simple + pourquoi dans ce projet).
+5. Signaler tout risque de fuite de données.
+
+## Fin de session
+Toujours : mettre à jour docs/JOURNAL.md (date, qui, fait, décisions, blocages, prochaine étape),
+puis commit avec un message clair.
