@@ -6,8 +6,8 @@ Dépôt Classroom : 06/12 minuit. Soutenance : 08/12.
 Planning et étapes : docs/ROADMAP.md. Historique et décisions : docs/JOURNAL.md.
 
 ## Équipe et répartition
-- Personne A : EDA, preprocessing, K-Means, démo Streamlit (notebooks 01, 02, 04, app/)
-- Personne B : baselines, 5 modèles supervisés, comparaison, ablations (notebooks 03, 05)
+- Personne A (Fares) : EDA, preprocessing, K-Means, démo Streamlit (notebooks 01, 02, 04, app/)
+- Personne B (Samir) : baselines, 5 modèles supervisés, comparaison, ablations (notebooks 03, 05)
 - Ne jamais modifier le notebook de l'autre ; le code commun va dans src/.
 
 ## Décisions figées
