@@ -227,3 +227,6 @@ __marimo__/
 data/*
 !data/.gitkeep
 .venv/
+
+# Notes personnelles de révision (non partagées)
+docs/QUESTIONS_B.md

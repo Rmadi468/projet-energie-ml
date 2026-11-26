@@ -1,6 +1,18 @@
 # Journal de bord
 <!-- Une entrée par session, la plus récente en haut -->
 
+## 2026-11-26 — Samir — distance (évaluation + baselines)
+- **Fait :**
+  - `src/evaluate.py` : `compute_metrics` (MAE, RMSE, R², garde-fous tailles/NaN), `evaluate_model` (fit/predict chronométrés), `save_results` (écrit `results/metrics.csv`, remplace la ligne d'un même modèle/jeu → pas de doublons).
+  - `src/baselines.py` : `PersistenceBaseline` (ŷ = conso à t) et `HourlyMeanBaseline` (moyenne du train à l'heure de t+1h), interface fit/predict comme scikit-learn.
+  - `notebooks/03_supervised.ipynb` : cible t+1h, split chronologique provisoire 70/15/15 avec purge, asserts anti-fuite, baselines évaluées sur la validation, figure `results/figures/05_baselines_semaine.png`.
+  - LEXIQUE (R², fit/predict, temps, lazy learner, purge, double pénalité…) ; questions de compréhension notées localement.
+- **Résultats (validation) :** Persistance MAE 51,8 / RMSE 111,6 / R² −0,46 ; Moyenne par heure MAE 48,6 / RMSE 87,3 / R² 0,11. La persistance est pénalisée deux fois par les pics courts (reproduits avec 1 h de retard). **Barre à battre : MAE < 48,6, RMSE < 87,3, R² > 0,11.**
+- **Décisions (provisoires, à valider au café 2) :** purge des 6 lignes de frontière train/val et val/test (cible t+1h dans le jeu suivant) ; la moyenne par heure utilise l'heure de l'instant prédit (t+1h), connue à l'avance → pas de fuite.
+- **Blocages / questions :** split provisoire à remplacer par `src/split.py` de Fares ; trancher purge oui/non et calendrier à t ou t+1h.
+- **Prochaine étape :** séance de compréhension ; ajouter éventuellement une baseline « même heure la veille » (t−24h) ; café 2 : fusion avec `partie-a`, puis tuning des 5 modèles.
+
+
 ## 2026-11-25 — Fares & Samir — café 1
 - **Fait :**
   - Présentation et relecture de l'EDA (`notebooks/01_eda.ipynb`, 4 figures dans `results/figures/`).
