@@ -34,3 +34,11 @@
 - **Persistance** — baseline qui prédit « dans 1 h, ce sera comme maintenant » (ŷ(t+1h) = conso à t). — Forte ici à cause de l'autocorrélation : battre la persistance est le vrai test de nos modèles.
 - **Shuffle / split chronologique** — le shuffle mélange les lignes au hasard avant de découper ; le split chronologique coupe dans l'ordre du temps. — Shuffle interdit : il mettrait du futur dans le train et des voisins quasi identiques de chaque côté (fuite).
 - **Ablation** — retirer ou changer un seul élément (une feature, une transformation) pour mesurer son effet. — Prévue au café 3 : cible en log, retrait des lags, retrait des variables redondantes…
+
+## Notebook 03 — évaluation et baselines (Personne B)
+
+- **R² (coefficient de détermination)** — 1 − (erreur² du modèle) / (erreur² de « toujours prédire la moyenne »). 1 = parfait, 0 = pas mieux que la moyenne, < 0 = pire que la moyenne. — Note sans unité pour comparer nos modèles ; un R² de 1 est presque toujours un bug ou une fuite.
+- **Écart RMSE / MAE** — plus la RMSE dépasse la MAE, plus le modèle fait de grosses erreurs rares. — Avec nos pics de conso, ce rapport montre si un modèle rate les pics même s'il est bon au quotidien.
+- **`fit` / `predict`** — `fit(X_train, y_train)` : le modèle apprend sur le train ; `predict(X)` : il répond sur de nouvelles données sans voir les réponses. Interface commune à tous les modèles scikit-learn. — Permet une seule fonction d'évaluation (`src/evaluate.py`) pour les 5 modèles et les baselines. Tout ce qui est « appris » (scaler, moyenne par heure) doit être `fit` sur le train uniquement, sinon fuite.
+- **Temps d'entraînement / de prédiction** — durée du `fit` et durée du `predict`, mesurées avec `time.perf_counter()`. Ordres de grandeur, ils varient un peu d'une exécution à l'autre. — Critère de comparaison demandé par le sujet, en plus de la précision.
+- **Apprenant paresseux (lazy learner)** — modèle dont le `fit` ne fait que mémoriser le train ; tout le calcul est fait au `predict`. — KNN : entraînement quasi instantané, prédiction lente. À l'inverse, RandomForest a un entraînement long et une prédiction rapide.
