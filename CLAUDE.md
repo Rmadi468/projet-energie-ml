@@ -33,6 +33,12 @@ Planning et étapes : docs/ROADMAP.md. Historique et décisions : docs/JOURNAL.m
 4. Features : capteurs + calendrier (heure, jour, week-end) + lags passés (conso à t, t-1h, t-24h,
    moyenne glissante sur la dernière heure) ; on garde `rv1`/`rv2` (témoins de bruit)
 
+### Décisions tranchées après le Café 1 (26/11)
+5. Purge : on retire 6 lignes à chaque frontière du split (fin du train, fin de la validation),
+   car leur cible t+1h tombe dans le jeu suivant
+6. Variables calendrier (heure, jour, week-end) calculées à t+1h, l'instant prédit (connu à
+   l'avance, donc pas de fuite)
+
 ## Mode apprentissage (IMPORTANT)
 Nous sommes débutants en ML et voulons apprendre, pas juste livrer.
 1. Avant d'implémenter une notion ML, l'expliquer simplement (analogie + pourquoi on en a besoin ici).

@@ -1,6 +1,21 @@
 # Journal de bord
 <!-- Une entrée par session, la plus récente en haut -->
 
+## 2026-11-26 — Fares — distance (features + split, branche `partie-a`)
+- **Fait :**
+  - `src/features.py` : `add_lag_features` (`lag_1h`, `lag_24h`, `rolling_1h`, avec un contrôle du pas régulier de 10 min), `add_calendar_features` (`hour`, `day_of_week`, `is_weekend`, `hour_sin`/`hour_cos` de l'instant prédit), `add_target` (seul `shift(-6)` du projet), `build_features` (enchaîne tout et supprime 150 lignes de bord : 144 au début, 6 à la fin) et `feature_columns` (36 features, sans `date` ni `target`).
+  - `src/split.py` : `chrono_split` 70/15/15 avec purge de 6 lignes à chaque frontière et 4 `assert` anti-fuite. Train 13 703 lignes (12/01 → 16/04), validation 2 931 (16/04 → 07/05), test 2 939 (07/05 → 27/05).
+  - `notebooks/02_preprocessing.ipynb` : chaque colonne vérifiée par sa date et **test du futur modifié** (toutes les mesures après T remplacées par 9999 → les 36 features restent identiques avant T, seules les 6 cibles de la dernière heure changent). Tous les `assert` passent.
+  - Relecture du code de Samir (baselines, evaluate, notebook 03) : **cohérent** avec les deux décisions (sa purge retire bien 6 lignes par frontière ; la moyenne par heure utilise l'heure de t+1h).
+  - LEXIQUE : lignes de bord, calendrier de l'instant prédit, test du futur modifié, `assert`.
+- **Décisions (ajoutées dans CLAUDE.md) :** purge de 6 lignes à chaque frontière ; variables calendrier calculées à t+1h. Ajout proposé : encodage cyclique `hour_sin`/`hour_cos` en plus de `hour` (à valider avec Samir, ablation possible).
+- **Blocages / questions (pour le café 2) :**
+  - l'horizon est défini à 3 endroits (`baselines.HORIZON`, `STEPS` du notebook 03, `features.HORIZON_STEPS`) → n'en garder qu'un ;
+  - le notebook 03 doit passer à `build_features` + `chrono_split` + `feature_columns` (ses frontières vont légèrement bouger, il faudra recalculer les baselines) ;
+  - `rv1` et `rv2` étant identiques, elles comptent double dans les features (gênant pour KNN et SVR) ;
+  - Samir a poussé son travail directement sur `main` et pas sur `partie-b`.
+- **Prochaine étape :** café 2 (29-30/11) : fusion de `partie-a`, puis branchement du notebook 03 sur `src/split.py` ; ensuite, côté A, K-Means sur les profils journaliers (notebook 04).
+
 ## 2026-11-26 — Samir — distance (évaluation + baselines)
 - **Fait :**
   - `src/evaluate.py` : `compute_metrics` (MAE, RMSE, R², garde-fous tailles/NaN), `evaluate_model` (fit/predict chronométrés), `save_results` (écrit `results/metrics.csv`, remplace la ligne d'un même modèle/jeu → pas de doublons).
