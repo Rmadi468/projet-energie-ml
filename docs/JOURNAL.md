@@ -1,6 +1,16 @@
 # Journal de bord
 <!-- Une entrée par session, la plus récente en haut -->
 
+## 2026-11-27 — Fares — café 2 (notebook 04, étape 7 : stabilité, choix final de K)
+- **Fait :** stabilité par ARI et Jaccard par groupe.
+  - 20 `random_state` : ARI minimum de 1,000 pour K = 2, de 0,898 pour K = 3.
+  - 50 sous-échantillons de 80 % des jours : ARI médian de 1,00 pour K = 2 (min 0,66), de 0,77 pour K = 3 (min 0,37).
+  - Le groupe « jour chargé » est solide (Jaccard 0,95 avec K = 2 comme avec K = 3). Le groupe « soirée prolongée » de K = 3 est fragile : Jaccard 0,62, dissous dans 46 % des tirages.
+  - Ajout d'une conclusion du notebook (tableau des 4 critères) et de 4 notions au LEXIQUE (stabilité, ARI, Jaccard, sous-échantillonnage).
+- **Décisions :** **K = 2 retenu** (« jour ordinaire » / « jour chargé en journée ») : meilleure silhouette, stabilité quasi parfaite, groupes interprétables. « Soirée prolongée » sera présentée comme une tendance, pas comme un type de journée. Structure faible, à dire honnêtement à la soutenance.
+- **Blocages / questions :** toujours ouvert avec Samir : utilise-t-on le cluster comme feature ? Si oui, il faut réajuster scaler et K-Means sur les jours du train uniquement.
+- **Prochaine étape :** ablation possible (normalisation par ligne : forme plutôt que niveau), puis squelette de la démo Streamlit (`app/`).
+
 ## 2026-11-27 — Fares — café 2 (notebook 04, étape 6 : Davies–Bouldin)
 - **Fait :** Davies–Bouldin pour K = 2 à 8, ajouté au tableau `resultats`, avec une figure silhouette + DB. Valeurs : 1,87 (K = 2), 1,76 (K = 3), 2,01 (K = 4), 1,63 (5), 1,72 (6), 1,41 (7), 1,60 (8).
 - **Décisions :** les K qui ont des groupes d'un seul jour (5, 7, 8) sont écartés : leur DB est artificiellement bas. La silhouette préfère K = 2, DB préfère K = 3 ; les deux éliminent K ≥ 4. Le choix reste donc entre K = 2 et K = 3.
