@@ -1,6 +1,18 @@
 # Journal de bord
 <!-- Une entrée par session, la plus récente en haut -->
 
+## 2026-11-27 — Fares — café 2 (notebook 04, étape 5 : interprétation des centres)
+- **Fait :**
+  - `04_kmeans.ipynb`, étape 5 : centres K = 2 et K = 3 ramenés en Wh (`inverse_transform`), résumé chiffré par cluster, croisement avec le calendrier (après coup, sans fuite).
+  - **K = 2** : « jour ordinaire » (108 jours, ≈ 85 Wh, un pic à 18 h) / « jour chargé en journée » (28 jours, ≈ 145 Wh, haut de 8 h à 18 h, pic à 11 h).
+  - **K = 3** : le groupe « chargé » est conservé (27 des 28 jours restent ensemble). Les jours ordinaires se coupent en 92 « ordinaires » et 17 « soirée prolongée » (pic ≈ 260 Wh entre 18 h et 20 h).
+  - Le calendrier **n'explique pas** les groupes : 28 % de week-ends dans chaque cluster K = 2 (28 % au global). Légère tendance week-end dans « soirée prolongée » (41 %, mais sur 7 jours seulement).
+  - LEXIQUE : 5 notions (interprétation des clusters, `inverse_transform`, variable externe, `crosstab`, consommation de fond).
+- **Décisions :** pas encore de choix final. K = 3 est interprétable, mais sa silhouette reste plus basse (0,21 contre 0,26).
+- **Blocages / questions :** au premier essai, le script d'insertion des cellules avait cassé `"
+"` et `	imes`. C'est corrigé et le notebook a été réexécuté de bout en bout sans erreur.
+- **Prochaine étape :** étape 6, Davies–Bouldin pour K = 2 à 8 ; puis étape 7, stabilité (plusieurs `random_state`, sous-échantillons).
+
 ## 2026-11-27 — Fares — café 2 (point d'avancement, ROADMAP)
 - **Fait :** ROADMAP mise à jour : le café 2, prévu les 29-30/11, a eu lieu le **27/11**. Ses sous-tâches sont détaillées : fusion ✅, début K-Means ✅, tuning des 5 modèles ⏳.
 - **Décisions :** les dates de la ROADMAP sont **indicatives**. Seuls l'ordre des étapes et la deadline du 06/12 minuit comptent, on peut aller plus vite. La case « Café 2 » sera cochée quand les 5 modèles de Samir seront poussés.
