@@ -1,6 +1,16 @@
 # Journal de bord
 <!-- Une entrée par session, la plus récente en haut -->
 
+## 2026-11-27 — Fares — café 2 (fusion `partie-a` → `main`)
+- **Fait :**
+  - État des branches : `partie-b` = `main` (734cbad, le travail de Samir est déjà fusionné) ; `partie-a` a 2 commits d'avance (features, split, notebook 02, réexécution du notebook 01).
+  - `git merge main` dans `partie-a` : « Already up to date » (`main` était déjà ancêtre de `partie-a`).
+  - Notebooks 02 et 03 réexécutés de bout en bout (nbconvert) : **tous les `assert` passent** ; les métriques des baselines (MAE, RMSE, R²) sont identiques au chiffre près, seuls les temps changent (`results/metrics.csv` non recommité).
+  - `partie-a` poussée sur GitHub, prête pour la Pull Request `partie-a` → `main`.
+- **Décisions :** aucune nouvelle.
+- **Blocages / questions :** toujours ouverts : horizon défini à 3 endroits ; notebook 03 à basculer sur `build_features` + `chrono_split` ; `rv1`/`rv2` en double.
+- **Prochaine étape :** Samir relit et approuve la PR, puis fusion ; ensuite chacun repart de `main` à jour (notebook 04 K-Means pour Fares, notebook 05 modèles pour Samir).
+
 ## 2026-11-26 — Fares — distance (features + split, branche `partie-a`)
 - **Fait :**
   - `src/features.py` : `add_lag_features` (`lag_1h`, `lag_24h`, `rolling_1h`, avec un contrôle du pas régulier de 10 min), `add_calendar_features` (`hour`, `day_of_week`, `is_weekend`, `hour_sin`/`hour_cos` de l'instant prédit), `add_target` (seul `shift(-6)` du projet), `build_features` (enchaîne tout et supprime 150 lignes de bord : 144 au début, 6 à la fin) et `feature_columns` (36 features, sans `date` ni `target`).
