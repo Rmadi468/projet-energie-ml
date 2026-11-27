@@ -1,6 +1,12 @@
 # Journal de bord
 <!-- Une entrée par session, la plus récente en haut -->
 
+## 2026-11-27 — Fares — café 2 (notebook 04, étape 6 : Davies–Bouldin)
+- **Fait :** Davies–Bouldin pour K = 2 à 8, ajouté au tableau `resultats`, avec une figure silhouette + DB. Valeurs : 1,87 (K = 2), 1,76 (K = 3), 2,01 (K = 4), 1,63 (5), 1,72 (6), 1,41 (7), 1,60 (8).
+- **Décisions :** les K qui ont des groupes d'un seul jour (5, 7, 8) sont écartés : leur DB est artificiellement bas. La silhouette préfère K = 2, DB préfère K = 3 ; les deux éliminent K ≥ 4. Le choix reste donc entre K = 2 et K = 3.
+- **Blocages / questions :** aucun.
+- **Prochaine étape :** étape 7, stabilité. On compare les découpages entre plusieurs `random_state` et sur des sous-échantillons de jours (indice de Rand ajusté) pour départager K = 2 et K = 3.
+
 ## 2026-11-27 — Fares — café 2 (notebook 04, étape 5 : interprétation des centres)
 - **Fait :**
   - `04_kmeans.ipynb`, étape 5 : centres K = 2 et K = 3 ramenés en Wh (`inverse_transform`), résumé chiffré par cluster, croisement avec le calendrier (après coup, sans fuite).
