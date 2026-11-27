@@ -1,6 +1,12 @@
 # Journal de bord
 <!-- Une entrée par session, la plus récente en haut -->
 
+## 2026-11-27 — Fares — café 2 (point d'avancement, ROADMAP)
+- **Fait :** ROADMAP mise à jour : le café 2, prévu les 29-30/11, a eu lieu le **27/11**. Ses sous-tâches sont détaillées : fusion ✅, début K-Means ✅, tuning des 5 modèles ⏳.
+- **Décisions :** les dates de la ROADMAP sont **indicatives**. Seuls l'ordre des étapes et la deadline du 06/12 minuit comptent, on peut aller plus vite. La case « Café 2 » sera cochée quand les 5 modèles de Samir seront poussés.
+- **Blocages / questions :** côté Samir, rien de nouveau sur GitHub depuis `734cbad` (baselines) : le notebook 05 et le passage du notebook 03 sur `build_features` + `chrono_split` restent à faire.
+- **Prochaine étape :** notebook 04, étape 5 : interprétation des centres K = 2 / K = 3.
+
 ## 2026-11-27 — Fares — café 2 (notebook 04 K-Means, étapes 1 à 4)
 - **Fait :**
   - Git : la PR #1 `partie-a` → `main` a été fusionnée sur GitHub (`88345fd`). `git pull` sur `main`, puis `git merge main` dans `partie-a` (fast-forward, sans conflit).
