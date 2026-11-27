@@ -32,12 +32,19 @@ Planning et étapes : docs/ROADMAP.md. Historique et décisions : docs/JOURNAL.m
 3. Split chronologique 70/15/15 (train/validation/test), jamais de shuffle
 4. Features : capteurs + calendrier (heure, jour, week-end) + lags passés (conso à t, t-1h, t-24h,
    moyenne glissante sur la dernière heure) ; on garde `rv1`/`rv2` (témoins de bruit)
+   → modifié au Café 2 : `rv1` seule (voir décision 8)
 
 ### Décisions tranchées après le Café 1 (26/11)
 5. Purge : on retire 6 lignes à chaque frontière du split (fin du train, fin de la validation),
    car leur cible t+1h tombe dans le jeu suivant
 6. Variables calendrier (heure, jour, week-end) calculées à t+1h, l'instant prédit (connu à
    l'avance, donc pas de fuite)
+
+### Décisions du Café 2 (27/11)
+7. Constantes communes dans `src/config.py` (`HORIZON = 6` pas, `HORIZON_DUREE`, `PAS`, `PURGE`,
+   `RANDOM_STATE`) : définies une seule fois, importées partout (src/ et notebooks), jamais redéfinies
+8. `rv1` et `rv2` étant strictement identiques, on garde uniquement `rv1` (témoin de bruit) ;
+   `rv2` est retirée dans `build_features` (35 features)
 
 ## Mode apprentissage (IMPORTANT)
 Nous sommes débutants en ML et voulons apprendre, pas juste livrer.

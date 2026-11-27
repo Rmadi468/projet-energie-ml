@@ -12,7 +12,7 @@ y : la cible = consommation à t + horizon (Appliances.shift(-6) pour t+1h).
 import numpy as np
 import pandas as pd
 
-HORIZON = pd.Timedelta(hours=1)  # décision Café 1 : on prédit t+1h
+from src.config import HORIZON_DUREE  # t+1h, défini une seule fois dans src/config.py
 
 
 class PersistenceBaseline:
@@ -37,7 +37,7 @@ class HourlyMeanBaseline:
     train UNIQUEMENT, jamais sur la validation ou le test.
     """
 
-    def __init__(self, horizon: pd.Timedelta = HORIZON):
+    def __init__(self, horizon: pd.Timedelta = HORIZON_DUREE):
         self.horizon = horizon
 
     def _target_hour(self, X):
