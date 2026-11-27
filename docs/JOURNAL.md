@@ -1,6 +1,18 @@
 # Journal de bord
 <!-- Une entrée par session, la plus récente en haut -->
 
+## 2026-11-27 — Fares — café 2 (démo Streamlit, étape 1 + point de méthode K-Means)
+- **Fait :**
+  - `app/app.py` : squelette à 3 pages (Données / Profils de journées / Prévision t+1h). La page **Données** est faite : chiffres clés, courbe sur une période choisie, rythme journalier moyen. Les données sont chargées une seule fois grâce à `@st.cache_data`. Les 3 pages sont testées avec `AppTest`, sans exception.
+  - Relecture de la section démo du sujet : il demande une « démonstration de **prévision pour un scénario** » (Sujet 2, point 8). La page Prévision est donc le cœur de la démo.
+  - LEXIQUE : Streamlit, `@st.cache_data`, AppTest.
+- **Décisions :** la page Prévision utilisera d'abord les baselines, puis le meilleur modèle de Samir dès qu'il sera poussé.
+- **Blocages / questions (à trancher avec Samir) :** ⚠️ le sujet (III.3) demande d'examiner la relation des clusters « avec la cible connue, **sans utiliser cette cible pour entraîner K-Means** ». Nos profils sont construits sur `Appliances`, la variable prédite, même si la cible t+1h n'est jamais utilisée. Un correcteur peut juger la relation clusters/cible circulaire. Deux options :
+  1. garder et justifier (profilage de la consommation, problématique du Sujet 2) ;
+  2. ajouter un K-Means sur des variables **sans `Appliances`** (températures, humidités, météo, `lights`), puis examiner la consommation de chaque groupe.
+  Recommandation : l'option 2, en complément.
+- **Prochaine étape :** démo, page Profils de journées (K = 2) ; décision sur le point K-Means avec Samir.
+
 ## 2026-11-27 — Fares — café 2 (notebook 04, étape 8 : ablation de la normalisation)
 - **Fait :** ablation de la normalisation par ligne (chaque jour divisé par sa moyenne : forme sans niveau). K = 2 donne « journée tournée vers le soir » (79 jours, pic à 18 h) et « journée active » (57 jours, pic à 11 h). 26 des 28 jours « chargés » de la référence tombent dans « journée active », qui contient aussi 31 jours « ordinaires » de plus bas niveau. ARI avec la référence : 0,26. Métriques moins bonnes : silhouette 0,15 (contre 0,26), DB 2,20 (contre 1,87), stabilité médiane 0,93 mais minimum 0,14. LEXIQUE : ablation, normalisation par ligne.
 - **Décisions :** on garde la normalisation par colonne et K = 2. L'ablation confirme que le contraste principal porte sur le **moment** de la consommation (journée ou soir), et que le niveau suit.

@@ -81,3 +81,9 @@
 - **Sous-échantillonnage (pour la stabilité)** — refaire l'analyse plusieurs fois sur une partie des données tirée au hasard (ici 80 % des jours, 50 fois). — Il vérifie que nos groupes ne dépendent pas de quelques jours particuliers.
 - **Ablation** — changer un seul ingrédient d'une méthode (et rien d'autre) pour mesurer ce qu'il apporte. — Notebook 04 : on a remplacé la normalisation par colonne par une normalisation par ligne, avec le même K-Means. Côté supervisé, le `log1p` de la cible sera une autre ablation.
 - **Normalisation par ligne (forme vs niveau)** — on divise chaque individu par sa propre moyenne : deux jours de même forme mais de niveaux différents deviennent identiques. Analogie : comparer des silhouettes ramenées à la même taille. — Elle confirme que le contraste « journée active / journée tournée vers le soir » est une vraie forme (26 des 28 jours « chargés » s'y retrouvent), mais ses métriques sont moins bonnes (silhouette 0,15) : on garde la normalisation par colonne.
+
+## Démo Streamlit (Personne A)
+
+- **Streamlit** — bibliothèque Python qui transforme un script en page web interactive (`st.title`, `st.slider`, `st.line_chart`…), sans HTML. À chaque clic, le script est relancé de haut en bas. Analogie : un notebook qui se réexécute tout seul, avec des boutons à la place des cellules. — C'est notre démonstration (livrable du sujet) : `streamlit run app/app.py`.
+- **`@st.cache_data`** — garde en mémoire le résultat d'une fonction pour ne pas le recalculer à chaque relance du script. — Sans lui, les 19 735 lignes seraient rechargées à chaque clic. Plus tard, il servira aussi pour les modèles (`@st.cache_resource`).
+- **AppTest (test d'une app Streamlit)** — exécute l'app sans navigateur et permet de cliquer par programme et de vérifier qu'aucune exception n'apparaît. — Il vérifie que les 3 pages s'affichent avant chaque commit.
