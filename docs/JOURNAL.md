@@ -1,6 +1,12 @@
 # Journal de bord
 <!-- Une entrée par session, la plus récente en haut -->
 
+## 2026-11-27 — Fares — café 2 (notebook 04, étape 8 : ablation de la normalisation)
+- **Fait :** ablation de la normalisation par ligne (chaque jour divisé par sa moyenne : forme sans niveau). K = 2 donne « journée tournée vers le soir » (79 jours, pic à 18 h) et « journée active » (57 jours, pic à 11 h). 26 des 28 jours « chargés » de la référence tombent dans « journée active », qui contient aussi 31 jours « ordinaires » de plus bas niveau. ARI avec la référence : 0,26. Métriques moins bonnes : silhouette 0,15 (contre 0,26), DB 2,20 (contre 1,87), stabilité médiane 0,93 mais minimum 0,14. LEXIQUE : ablation, normalisation par ligne.
+- **Décisions :** on garde la normalisation par colonne et K = 2. L'ablation confirme que le contraste principal porte sur le **moment** de la consommation (journée ou soir), et que le niveau suit.
+- **Blocages / questions :** cluster comme feature, toujours à trancher avec Samir.
+- **Prochaine étape :** squelette de la démo Streamlit (`app/`).
+
 ## 2026-11-27 — Fares — café 2 (notebook 04, étape 7 : stabilité, choix final de K)
 - **Fait :** stabilité par ARI et Jaccard par groupe.
   - 20 `random_state` : ARI minimum de 1,000 pour K = 2, de 0,898 pour K = 3.

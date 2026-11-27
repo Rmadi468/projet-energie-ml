@@ -5,7 +5,7 @@
 - [x] Distance : A = EDA complète + features · B = baselines + pipeline d'évaluation
 - [ ] Café 2 (prévu 29-30/11, **avancé au 27/11**) : fusion, tuning des 5 modèles, début K-Means
   - [x] fusion `partie-a` → `main` (PR #1)
-  - [x] K-Means (notebook 04 : étapes 1 à 7, K = 2 retenu)
+  - [x] K-Means (notebook 04 : étapes 1 à 8 dont ablation, K = 2 retenu)
   - [ ] tuning des 5 modèles (B) → case du café 2 cochée quand ils sont poussés
 - [ ] Distance : A = K-Means + squelette démo · B = tuning final + analyse des erreurs
 - [ ] Café 3 (02-03/12) : ablations, amélioration, figures → RÉSULTATS GELÉS
