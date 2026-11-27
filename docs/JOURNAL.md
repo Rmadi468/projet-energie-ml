@@ -1,6 +1,24 @@
 # Journal de bord
 <!-- Une entrée par session, la plus récente en haut -->
 
+## 2026-11-27 — Samir — café 2 (corrections communes + 5 modèles, branche `partie-b`)
+- **Fait :**
+  - Git : `main` à jour ; `partie-b` mise à jour avec `main` (fast-forward, récupère `features.py`/`split.py`). Une modif sans contenu du notebook 03 sur `main` (numéros d'exécution) est restée dans `git stash`.
+  - `src/config.py` : `HORIZON = 6`, `HORIZON_DUREE`, `PAS`, `PURGE`, `RANDOM_STATE` ; remplace les 3 définitions de l'horizon (features, split, baselines) ; notebooks 02 et 03 branchés dessus (notebook 02 de Fares : imports seulement + un assert `rv2` absent, tous les assert passent).
+  - `rv2` retirée dans `build_features` (doublon de `rv1`) → 35 features.
+  - Notebook 03 : split provisoire remplacé par `build_features` + `chrono_split` ; baselines recalculées (Persistance MAE 50,4 / R² −0,47 ; Moyenne par heure MAE 47,7 / RMSE 85,1 / R² 0,108).
+  - 5 modèles par défaut (KNN et SVR en Pipeline avec StandardScaler) : aucun ne bat la moyenne par heure ; scores train vs validation → fort surapprentissage des arbres (DecisionTree R² train 1,00 / val −1,55), sous-apprentissage du SVR.
+  - Réglage avec `GridSearchCV` + `TimeSeriesSplit(n_splits=5, gap=PURGE)` sur le train, critère RMSE, petites grilles, `n_jobs=-1` (solution à la lenteur du SVR, C plafonné à 300). 7 min.
+  - `results/metrics.csv` : 22 lignes (défaut/réglé × validation/train + baselines), aucune ligne test.
+  - LEXIQUE : 5 modèles, StandardScaler, Pipeline, sur/sous-apprentissage, CV, TimeSeriesSplit, gap, GridSearchCV, régularisation, bord de grille, dérive de saison.
+- **Résultats (validation, réglés) :** RandomForest RMSE 82,2 / R² 0,168 (meilleur) ; XGBoost 82,5 / 0,162 ; KNN 83,8 / 0,136 ; SVR 85,1 / 0,109 (meilleure MAE 35,7) ; DecisionTree 86,0 / 0,089. 4 modèles sur 5 battent la moyenne par heure sur les 3 métriques, gain modeste.
+- **Décisions :** critère de réglage = RMSE (la MAE favorise le modèle « prudent » qui prédit ≈ médiane) — à valider avec Fares. Décisions 7 et 8 ajoutées dans CLAUDE.md (config.py, rv1 seule).
+- **Blocages / questions :**
+  - les capteurs de la maison font surapprendre les arbres (changement de saison hiver → printemps) : test exploratoire sans capteurs → RF MAE 42,7 / R² 0,20 ;
+  - meilleurs réglages au bord des grilles (côté prudent) ;
+  - `n_train` absent des lignes `train` de metrics.csv (cosmétique).
+- **Prochaine étape :** relecture complète du projet avec Samir (métriques, démarche, résultats) ; puis notebook 05 : ablations (sans capteurs, cible `log1p`, grilles élargies), avec Fares.
+
 ## 2026-11-27 — Fares — café 2 (fusion `partie-a` → `main`)
 - **Fait :**
   - État des branches : `partie-b` = `main` (734cbad, le travail de Samir est déjà fusionné) ; `partie-a` a 2 commits d'avance (features, split, notebook 02, réexécution du notebook 01).
