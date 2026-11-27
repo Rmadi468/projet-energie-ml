@@ -1,6 +1,6 @@
 # Roadmap
 - [x] Café 1 (26-27/11) : structure, EDA initiale, 4 décisions figées
-- [ ] Distance : A = EDA complète + features · B = baselines + pipeline d'évaluation
+- [x] Distance : A = EDA complète + features · B = baselines + pipeline d'évaluation
 - [ ] Café 2 (29-30/11) : fusion, tuning des 5 modèles, début K-Means
 - [ ] Distance : A = K-Means + squelette démo · B = tuning final + analyse des erreurs
 - [ ] Café 3 (02-03/12) : ablations, amélioration, figures → RÉSULTATS GELÉS
