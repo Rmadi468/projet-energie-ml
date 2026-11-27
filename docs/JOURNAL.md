@@ -1,6 +1,18 @@
 # Journal de bord
 <!-- Une entrée par session, la plus récente en haut -->
 
+## 2026-11-27 (soir) — Samir — distance (tuning final + analyse des erreurs, branche `partie-b`)
+- **Fait :**
+  - `partie-b` poussée sur GitHub (pas de PR : fusion prévue au café 3) ; stash inutile de `main` supprimé.
+  - Notebook 03, section 9 « tuning final » : grilles poussées du côté où les meilleurs réglages touchaient le bord, même juge (TimeSeriesSplit sur le train, `gap=PURGE`, RMSE). Les 5 modèles s'améliorent en CV et en validation. Réglages gagnants enregistrés dans `results/best_params.json`.
+  - Nouveau `notebooks/05_analyse_erreurs.ipynb` sur XGBoost (final), validation uniquement : prédit/réel, erreur par heure, semaine/week-end, pics/normal, 10 pires erreurs, erreur par jour, importance par permutation. Figures `06` à `10` dans `results/figures/`.
+  - LEXIQUE : tuning final, `min_child_weight`, résidu, analyse des erreurs, prédictions écrasées, importance par permutation.
+- **Résultats (validation, final) :** **XGBoost RMSE 80,4 / R² 0,205 / MAE 42,4** (meilleur, CV 90,1) ; RandomForest 81,5 / 0,182 ; KNN 83,7 / 0,137 ; SVR 84,2 / 0,126 ; DecisionTree 85,7 / 0,095. Baseline : 85,1 / 0,108. 4 modèles sur 5 la battent.
+  - Analyse : les pics > 200 Wh = 7,5 % des lignes mais 77 % de l'erreur au carré ; le modèle ne prédit jamais plus de 242 Wh ; les pires erreurs sont des pics soudains (30 Wh → 780 Wh en 1 h). Gain net en milieu de journée et en semaine, presque nul aux heures de pics et le week-end. Le modèle utilise la conso récente et l'heure ; capteurs ≈ 0 ; `rv1` = 0.
+- **Décisions :** meilleur modèle actuel = XGBoost (final), devant RandomForest (écart faible) — à confirmer avec Fares au café 3. Pas d'ablation ce soir (prévues au café 3).
+- **Blocages / questions :** quelques réglages encore au bord (XGBoost profondeur 2 / 100 arbres, SVR ε = 20) : arrêt volontaire, gains devenus minimes.
+- **Prochaine étape :** café 3 : fusion `partie-b` → `main`, ablations (sans capteurs, cible `log1p`, éventuellement lags plus fins avec Fares), puis résultats gelés et évaluation unique sur le test.
+
 ## 2026-11-27 — Samir — café 2 (corrections communes + 5 modèles, branche `partie-b`)
 - **Fait :**
   - Git : `main` à jour ; `partie-b` mise à jour avec `main` (fast-forward, récupère `features.py`/`split.py`). Une modif sans contenu du notebook 03 sur `main` (numéros d'exécution) est restée dans `git stash`.
