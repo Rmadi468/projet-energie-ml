@@ -1,6 +1,19 @@
 # Journal de bord
 <!-- Une entrée par session, la plus récente en haut -->
 
+## 2026-11-27 — Fares — café 2 (notebook 04 K-Means, étapes 1 à 4)
+- **Fait :**
+  - Git : la PR #1 `partie-a` → `main` a été fusionnée sur GitHub (`88345fd`). `git pull` sur `main`, puis `git merge main` dans `partie-a` (fast-forward, sans conflit).
+  - `notebooks/04_kmeans.ipynb`, exécuté de bout en bout :
+    1. notions : clustering, K-Means, centroïdes ;
+    2. profils journaliers : 136 jours complets × 24 heures (moyenne horaire de `Appliances`). Le 11/01 et le 27/05, incomplets, sont retirés. La cible t+1h n'est pas utilisée ;
+    3. StandardScaler par heure : l'écart-type entre les jours va d'environ 7 Wh (4 h) à environ 112 Wh (11 h). Sans normalisation, la journée écraserait la nuit ;
+    4. K de 2 à 8 (`n_init=10`, `random_state=42`) : pas de coude net ; silhouette 0,26 (K=2), 0,21 (K=3), environ 0,10 dès K=4. À partir de K=5, des groupes d'un seul jour apparaissent. Structure faible : K=2 n'« explique » que 16 % de l'inertie.
+  - LEXIQUE : 13 notions (non supervisé, clustering, K-Means, centroïde, `n_init`/`k-means++`, profil journalier, pivot, distance euclidienne, StandardScaler, inertie, coude, silhouette, structure faible).
+- **Décisions :** choix **provisoire K = 2**, avec K = 3 comme candidat. Scaler et K-Means sont ajustés sur les 136 jours, parce que l'analyse est exploratoire.
+- **Blocages / questions :** ⚠️ si le numéro de cluster devient une feature des modèles de Samir, il faudra ajuster le scaler et K-Means sur les jours du train uniquement (sinon fuite). À discuter avec Samir. Ablation possible : normaliser par ligne (forme de la journée plutôt que niveau).
+- **Prochaine étape :** départager K = 2 et K = 3 : interprétation des centres (semaine/week-end, jours chargés/calmes), Davies–Bouldin, stabilité (plusieurs `random_state` / sous-échantillons).
+
 ## 2026-11-27 — Fares — café 2 (fusion `partie-a` → `main`)
 - **Fait :**
   - État des branches : `partie-b` = `main` (734cbad, le travail de Samir est déjà fusionné) ; `partie-a` a 2 commits d'avance (features, split, notebook 02, réexécution du notebook 01).
