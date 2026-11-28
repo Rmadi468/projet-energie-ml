@@ -15,7 +15,9 @@
   - K = 3 : « hiver gris et venteux » (37 jours, humide 87 %, vent 5,8, pression 753, janvier-février), « printemps doux » (51 jours, 12 °C, avril-mai), « froid sec et calme » (48 jours, 3,8 °C, pression 759, présent de **janvier à avril**). ARI de 0,33 avec 3 blocs.
   - LEXIQUE : test de confusion avec le temps.
 - **Décisions :** l'interprétation renforce **K = 3**. À l'étape 14, la comparaison la plus parlante sera groupe 0 contre groupe 2 (deux types de temps sur la même période d'hiver) ; pour le groupe 1, saison et contexte sont confondus.
-- **Prochaine étape :** étape 13, stabilité (ARI, Jaccard) pour K = 2 et K = 3.
+- **Fait (suite) :** **étape 13**, stabilité. 20 `random_state` : ARI minimum de 1,000 (K = 2) et de 0,918 (K = 3). 50 sous-échantillons : ARI médian / minimum de 0,89 / 0,39 (K = 2) et de 0,86 / **0,69** (K = 3). Jaccard pour K = 3 : 0,86 / 0,95 / **0,92** (« froid sec et calme »), aucun groupe dissous.
+- **Décisions :** **K = 3 retenu pour la partie B** : coude, meilleur DB, peu confondu avec le calendrier, stable. Test de robustesse proposé après l'étape 14 : refaire le clustering sans `lights` (indicateur de présence, proche du comportement de consommation).
+- **Prochaine étape :** étape 14, consommation (`Appliances`) de chaque groupe de contexte, avec la comparaison clé groupe 0 contre groupe 2 (même saison).
 
 ## 2026-11-27 — Fares — café 2 (démo Streamlit, étape 1 + point de méthode K-Means)
 - **Fait :**
