@@ -1,6 +1,17 @@
 # Journal de bord
 <!-- Une entrée par session, la plus récente en haut -->
 
+## 2026-11-28 — Fares — distance (démo : page Prévision t+1h)
+- **Fait :**
+  - `app/app.py`, page **Prévision t+1h** : scénario jouable sur la **validation** (jour + instant t), avec la conso à t, le réel à t + 1 h, XGBoost, la moyenne par heure et la persistance, leurs erreurs, la courbe de toute la journée (réel contre prévisions) et un bilan MAE / RMSE / R² sur toute la validation.
+  - XGBoost reconstruit comme dans le notebook 05 (`best_params.json`, fit sur le train uniquement), entraîné une fois (`@st.cache_resource`). Le test n'est pas utilisé.
+  - Testée avec AppTest (3 pages, aucune exception). Baselines identiques à `metrics.csv` (RMSE 85,11 et 109,32).
+  - LEXIQUE : scénario de prévision, `@st.cache_resource`, non-déterminisme multi-cœurs.
+  - Critère RMSE validé par Fares (Samir demandait son avis).
+- **Décisions :** démo jouée sur la validation uniquement. Contrôle de reproductibilité de la démo avec une tolérance de 1 %.
+- **Blocages / questions :** ⚠️ **à signaler à Samir, reproductibilité** : le RMSE de XGBoost dépend du nombre de cœurs (80,37 chez Samir ; 80,35 avec `n_jobs=-1` et 80,31 avec `n_jobs=1` chez Fares). L'`assert` à 1e-6 du notebook 05 échouera sur toute autre machine, y compris celle du correcteur. Piste : fixer `n_jobs` à une constante (dans `src/config.py` ?) puis régénérer `metrics.csv`, avant le test de reproduction du café 4.
+- **Prochaine étape :** démo, page Profils de journées (parties A et B du notebook 04) ; demain, PR `partie-a` → `main`.
+
 ## 2026-11-28 — Fares — distance (conclusion du notebook 04, fusion `partie-b` → `partie-a`)
 - **Fait :**
   - Notebook 04 : conclusion générale (parties A et B, apport et limites du clustering) ; le plan en tête du notebook est mis à jour.

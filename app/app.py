@@ -4,7 +4,7 @@ Lancer depuis la racine du projet :
     streamlit run app/app.py
 
 Streamlit relance ce script de haut en bas à chaque clic : tout ce qui est
-coûteux (chargement des données, plus tard les modèles) est mis en cache.
+coûteux (chargement des données, entraînement du modèle) est mis en cache.
 """
 
 import sys
@@ -17,7 +17,17 @@ import streamlit as st
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from src.data import load_data  # noqa: E402  (import après la modification du chemin)
+# Imports après la modification du chemin (noqa : on accepte cet ordre volontaire)
+import json  # noqa: E402
+
+from xgboost import XGBRegressor  # noqa: E402
+
+from src.baselines import HourlyMeanBaseline, PersistenceBaseline  # noqa: E402
+from src.config import HORIZON_DUREE, RANDOM_STATE  # noqa: E402
+from src.data import load_data  # noqa: E402
+from src.evaluate import compute_metrics  # noqa: E402
+from src.features import TARGET, build_features, feature_columns  # noqa: E402
+from src.split import chrono_split  # noqa: E402
 
 st.set_page_config(page_title="Prévision de la consommation", page_icon="⚡", layout="wide")
 
@@ -26,6 +36,47 @@ st.set_page_config(page_title="Prévision de la consommation", page_icon="⚡", 
 def charger_donnees() -> pd.DataFrame:
     """Charge le dataset une seule fois ; les clics suivants réutilisent le cache."""
     return load_data()
+
+
+@st.cache_resource
+def preparer_prevision() -> dict:
+    """Entraîne XGBoost (réglages finaux de Samir) et les baselines, UNE seule fois.
+
+    Même recette que le notebook 05 : fit sur le TRAIN uniquement, prédictions sur la
+    VALIDATION. Le test reste scellé jusqu'au gel des résultats (café 3).
+    """
+    df_f = build_features(load_data())
+    train, val, _test = chrono_split(df_f)  # _test : on n'y touche pas
+    X_cols = feature_columns(df_f)
+
+    # Réglages choisis par TimeSeriesSplit sur le train (notebook 03), relus dans le fichier
+    params = json.loads((ROOT / "results" / "best_params.json").read_text(encoding="utf-8"))
+    modele = XGBRegressor(random_state=RANDOM_STATE, n_jobs=-1, subsample=0.8,
+                          colsample_bytree=0.8, **params["XGBoost"])
+    modele.fit(train[X_cols], train[TARGET])  # TRAIN uniquement
+
+    # Baselines apprises sur le train elles aussi
+    base_cols = ["date", "Appliances"]
+    moyenne_h = HourlyMeanBaseline().fit(train[base_cols], train[TARGET])
+    persistance = PersistenceBaseline().fit(train[base_cols], train[TARGET])
+
+    # Une ligne par instant t de la validation, avec l'instant prédit (t + 1 h)
+    resultats = pd.DataFrame({
+        "t": val["date"].to_numpy(),
+        "instant_predit": (val["date"] + HORIZON_DUREE).to_numpy(),
+        "conso_t": val["Appliances"].to_numpy(),
+        "reel": val[TARGET].to_numpy(),
+        "xgboost": modele.predict(val[X_cols]),
+        "moyenne_heure": moyenne_h.predict(val[base_cols]),
+        "persistance": persistance.predict(val[base_cols]),
+    })
+
+    # Contrôle de reproductibilité : on doit retrouver le RMSE de results/metrics.csv
+    rmse_demo = compute_metrics(resultats["reel"], resultats["xgboost"])["RMSE"]
+    metriques = pd.read_csv(ROOT / "results" / "metrics.csv").set_index(["model", "split"])
+    rmse_attendu = metriques.loc[("XGBoost (final)", "validation"), "RMSE"]
+    return {"resultats": resultats, "rmse_demo": rmse_demo, "rmse_attendu": rmse_attendu,
+            "params": params["XGBoost"]}
 
 
 # --------------------------------------------------------------------------
@@ -97,4 +148,73 @@ elif page == "Profils de journées (K-Means)":
 # --------------------------------------------------------------------------
 elif page == "Prévision t+1h":
     st.title("Prévision à 1 heure")
-    st.info("À venir : choisir un instant et comparer la prévision à la vraie valeur.")
+    st.write(
+        "**Scénario :** on se place à un instant *t* et on demande au modèle la consommation "
+        "**une heure plus tard**. Le modèle ne voit que ce qui est connu à *t* : la consommation "
+        "récente, les capteurs et l'heure qu'il sera à *t* + 1 h."
+    )
+
+    with st.spinner("Entraînement du modèle (une seule fois)…"):
+        prev = preparer_prevision()
+    res = prev["resultats"]
+
+    # Garde-fou : la démo doit reproduire le notebook 03. XGBoost multi-cœurs varie très
+    # légèrement selon le nombre de cœurs de la machine (ordre des additions), d'où une
+    # tolérance de 1 % au lieu d'une égalité stricte.
+    ecart_relatif = abs(prev["rmse_demo"] - prev["rmse_attendu"]) / prev["rmse_attendu"]
+    if ecart_relatif > 0.01:
+        st.error(f"Le modèle de la démo ne reproduit pas le notebook 03 "
+                 f"(RMSE {prev['rmse_demo']:.2f} au lieu de {prev['rmse_attendu']:.2f}).")
+
+    st.caption(
+        "Période jouable : la **validation** (16/04 → 07/05/2016), que le modèle n'a pas vue à "
+        "l'entraînement. Le test reste scellé jusqu'au gel des résultats."
+    )
+
+    # --- Choix de l'instant t ---------------------------------------------
+    jours_dispo = sorted(pd.Series(res["t"]).dt.date.unique())
+    col_j, col_h = st.columns([2, 3])
+    jour = col_j.selectbox("Jour", jours_dispo, index=min(4, len(jours_dispo) - 1),
+                           format_func=lambda d: d.strftime("%A %d/%m/%Y"))
+    instants_du_jour = res[pd.Series(res["t"]).dt.date == jour]
+    choix_heures = pd.Series(instants_du_jour["t"]).dt.strftime("%H:%M").tolist()
+    heure = col_h.select_slider("Instant t (on prédit t + 1 h)", options=choix_heures,
+                                value="17:00" if "17:00" in choix_heures else choix_heures[0])
+    ligne = instants_du_jour.iloc[choix_heures.index(heure)]
+
+    # --- Résultat du scénario -----------------------------------------------
+    st.subheader(f"À {ligne['t']:%H:%M}, prévision pour {ligne['instant_predit']:%H:%M}")
+    c0, c1, c2, c3 = st.columns(4)
+    c0.metric("Conso mesurée à t", f"{ligne['conso_t']:.0f} Wh")
+    c1.metric("Réel à t + 1 h", f"{ligne['reel']:.0f} Wh")
+    for col, nom, cle in [(c2, "XGBoost", "xgboost"), (c3, "Baseline moyenne par heure", "moyenne_heure")]:
+        erreur = ligne[cle] - ligne["reel"]
+        col.metric(nom, f"{ligne[cle]:.0f} Wh", delta=f"erreur {erreur:+.0f} Wh",
+                   delta_color="off")
+    st.caption(f"Persistance (« comme maintenant ») : {ligne['persistance']:.0f} Wh, "
+               f"erreur {ligne['persistance'] - ligne['reel']:+.0f} Wh.")
+
+    # --- La journée entière : réel contre prévisions -------------------------
+    st.subheader("Toute la journée : réel contre prévisions")
+    journee = res[pd.Series(res["instant_predit"]).dt.date == jour].set_index("instant_predit")
+    st.line_chart(
+        journee[["reel", "xgboost", "moyenne_heure"]].rename(columns={
+            "reel": "réel", "xgboost": "XGBoost", "moyenne_heure": "moyenne par heure"}),
+        y_label="Wh / 10 min",
+    )
+    st.caption("Chaque point = la prévision faite 1 h avant. Le modèle suit le rythme de la journée, "
+               "mais ne sait pas anticiper les pics soudains : ils dépendent d'un usage qu'aucune "
+               "variable n'annonce (notebook 05).")
+
+    # --- Bilan sur toute la validation ----------------------------------------
+    with st.expander("Bilan sur toute la période de validation"):
+        bilan = pd.DataFrame({
+            nom: compute_metrics(res["reel"], res[cle])
+            for nom, cle in [("XGBoost", "xgboost"), ("Moyenne par heure", "moyenne_heure"),
+                             ("Persistance", "persistance")]
+        }).T[["MAE", "RMSE", "R2"]]
+        st.dataframe(bilan.style.format("{:.2f}"))
+        st.caption(f"Réglages XGBoost (notebook 03, TimeSeriesSplit sur le train) : {prev['params']}. "
+                   f"RMSE de la démo : {prev['rmse_demo']:.2f} ; results/metrics.csv : "
+                   f"{prev['rmse_attendu']:.2f} (petit écart possible : XGBoost multi-cœurs dépend "
+                   f"du nombre de cœurs de la machine).")
