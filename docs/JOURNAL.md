@@ -17,7 +17,14 @@
 - **Décisions :** l'interprétation renforce **K = 3**. À l'étape 14, la comparaison la plus parlante sera groupe 0 contre groupe 2 (deux types de temps sur la même période d'hiver) ; pour le groupe 1, saison et contexte sont confondus.
 - **Fait (suite) :** **étape 13**, stabilité. 20 `random_state` : ARI minimum de 1,000 (K = 2) et de 0,918 (K = 3). 50 sous-échantillons : ARI médian / minimum de 0,89 / 0,39 (K = 2) et de 0,86 / **0,69** (K = 3). Jaccard pour K = 3 : 0,86 / 0,95 / **0,92** (« froid sec et calme »), aucun groupe dissous.
 - **Décisions :** **K = 3 retenu pour la partie B** : coude, meilleur DB, peu confondu avec le calendrier, stable. Test de robustesse proposé après l'étape 14 : refaire le clustering sans `lights` (indicateur de présence, proche du comportement de consommation).
-- **Prochaine étape :** étape 14, consommation (`Appliances`) de chaque groupe de contexte, avec la comparaison clé groupe 0 contre groupe 2 (même saison).
+- **Fait (suite) :** **étape 14**, consommation des groupes de contexte (`Appliances` en variable externe).
+  - Moyennes de 94,6 / 99,5 / 98,5 Wh (97,4 au global). Part de jours « chargés » (partie A) : 19 / 24 / 20 % (21 % au global).
+  - Même période (janvier-mars), « hiver gris » contre « froid sec » : médianes de 96 et 92 Wh, Mann–Whitney p = 0,38. « Printemps doux » contre les autres : p = 0,92.
+  - **Conclusion : le contexte (météo, climat intérieur) n'explique pas la consommation**, c'est le comportement qui la fait varier. C'est cohérent avec le notebook 05 de Samir (capteurs d'importance ≈ 0 dans XGBoost).
+  - **Découverte : heure d'été.** L'horloge ne saute pas le 27/03/2016, mais le pic du soir passe de 18 h à 17 h à cette date (6 h : 52 → 72 Wh). Les horodatages sont très probablement restés à l'heure d'hiver.
+  - LEXIQUE : p-valeur / Mann–Whitney, horodatage sans heure d'été.
+- **Blocages / questions :** ⚠️ **à signaler à Samir** : le train est surtout à l'heure d'hiver, la validation et le test entièrement à l'heure d'été, donc `hour`, `hour_sin`, `hour_cos` et la baseline « moyenne par heure » sont décalés d'1 h sur la validation et le test. Piste d'amélioration ou d'ablation : variable « heure légale » (+1 h à partir du 27/03), sans fuite. Le test sans `lights` devient secondaire (aucun écart de consommation à expliquer).
+- **Prochaine étape :** conclusion générale du notebook 04 (partie A + partie B), puis push et fusion avec `partie-b`.
 
 ## 2026-11-27 — Fares — café 2 (démo Streamlit, étape 1 + point de méthode K-Means)
 - **Fait :**
