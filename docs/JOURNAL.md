@@ -6,7 +6,9 @@
 - **Décisions :** on **garde** le K-Means actuel sur les profils de consommation (profilage, conforme au Sujet 2) **et** on **ajoute** dans le notebook 04 un K-Means sur des variables journalières **sans `Appliances`** (températures, humidités, météo, `lights`), avec la même méthode (normalisation, coude/silhouette/Davies–Bouldin, stabilité). On examine ensuite la consommation de chaque groupe. La décision est notée dans CLAUDE.md. La page « Profils de journées » de la démo attend la fin de ce travail.
 - **Blocages / questions :** toujours ouverts : critère RMSE (Samir attend ma validation), meilleur modèle (XGBoost ou RandomForest), modification de mon notebook 02 par Samir (imports seulement) à évoquer.
 - **Fait (suite) :** notebook 04, partie B, **étape 9** : 136 jours × 25 variables de contexte (moyennes journalières, sans `Appliances`, `rv1` ni `rv2`). Forte redondance : 11 températures avec |r| moyen = 0,81 (elles suivent la saison), 10 humidités avec |r| moyen = 0,68 ; pression, vent, visibilité et `lights` presque indépendants. LEXIQUE : variables de contexte, redondance en clustering.
-- **Prochaine étape :** étape 10, normalisation et traitement de la redondance (choix à expliquer), puis choix de K.
+- **Fait (suite) :** **étape 10**. Chaque famille est résumée par sa moyenne : 8 variables (`T_int`, `RH_int`, `T_ext`, `RH_ext`, `Press_mm_hg`, `Windspeed`, `Visibility`, `lights`) ; `Tdewpoint` est retirée (calculée à partir de T et RH). |r| moyen de 0,27. Normalisation par StandardScaler (`X_ctx`). Un axe saison demeure : corrélation avec le numéro du jour de 0,84 pour `T_int`, −0,87 pour `RH_ext`, 0,69 pour `T_ext`, −0,45 pour `lights`.
+- **Décisions :** option « un représentant par famille » plutôt que 25 colonnes ou une ACP (lisibilité). La saison est une variable confondante, à vérifier à l'étape 12.
+- **Prochaine étape :** étape 11, choix de K (coude, silhouette, Davies–Bouldin).
 
 ## 2026-11-27 — Fares — café 2 (démo Streamlit, étape 1 + point de méthode K-Means)
 - **Fait :**
