@@ -8,7 +8,9 @@
 - **Fait (suite) :** notebook 04, partie B, **étape 9** : 136 jours × 25 variables de contexte (moyennes journalières, sans `Appliances`, `rv1` ni `rv2`). Forte redondance : 11 températures avec |r| moyen = 0,81 (elles suivent la saison), 10 humidités avec |r| moyen = 0,68 ; pression, vent, visibilité et `lights` presque indépendants. LEXIQUE : variables de contexte, redondance en clustering.
 - **Fait (suite) :** **étape 10**. Chaque famille est résumée par sa moyenne : 8 variables (`T_int`, `RH_int`, `T_ext`, `RH_ext`, `Press_mm_hg`, `Windspeed`, `Visibility`, `lights`) ; `Tdewpoint` est retirée (calculée à partir de T et RH). |r| moyen de 0,27. Normalisation par StandardScaler (`X_ctx`). Un axe saison demeure : corrélation avec le numéro du jour de 0,84 pour `T_int`, −0,87 pour `RH_ext`, 0,69 pour `T_ext`, −0,45 pour `lights`.
 - **Décisions :** option « un représentant par famille » plutôt que 25 colonnes ou une ACP (lisibilité). La saison est une variable confondante, à vérifier à l'étape 12.
-- **Prochaine étape :** étape 11, choix de K (coude, silhouette, Davies–Bouldin).
+- **Fait (suite) :** **étape 11**, K de 2 à 8 sur `X_ctx`. Coude net à K = 3 (part expliquée : 26 % → 40 %, puis +5 à 6 points par groupe). Silhouette 0,225 (K = 2) ≈ 0,222 (K = 3), puis environ 0,17. DB : 1,59 (K = 2), 1,52 (K = 3). Aucun groupe d'un seul jour.
+- **Décisions :** choix provisoire **K = 3** (K = 2 candidat). La structure est un peu plus marquée qu'en partie A, mais reste faible.
+- **Prochaine étape :** étape 12, interprétation des groupes et vérification de la confusion avec la saison (date).
 
 ## 2026-11-27 — Fares — café 2 (démo Streamlit, étape 1 + point de méthode K-Means)
 - **Fait :**
