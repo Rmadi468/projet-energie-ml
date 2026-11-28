@@ -1,6 +1,13 @@
 # Journal de bord
 <!-- Une entrée par session, la plus récente en haut -->
 
+## 2026-11-28 — Fares — distance (décision K-Means complémentaire)
+- **Fait :** état des lieux. Samir a poussé sur `partie-b` les 5 modèles réglés, le notebook 05 et `src/config.py` (XGBoost : RMSE 80,4 / R² 0,205 en validation). La fusion n'est pas encore faite ; seuls JOURNAL et LEXIQUE sont en conflit.
+- **Décisions :** on **garde** le K-Means actuel sur les profils de consommation (profilage, conforme au Sujet 2) **et** on **ajoute** dans le notebook 04 un K-Means sur des variables journalières **sans `Appliances`** (températures, humidités, météo, `lights`), avec la même méthode (normalisation, coude/silhouette/Davies–Bouldin, stabilité). On examine ensuite la consommation de chaque groupe. La décision est notée dans CLAUDE.md. La page « Profils de journées » de la démo attend la fin de ce travail.
+- **Blocages / questions :** toujours ouverts : critère RMSE (Samir attend ma validation), meilleur modèle (XGBoost ou RandomForest), modification de mon notebook 02 par Samir (imports seulement) à évoquer.
+- **Fait (suite) :** notebook 04, partie B, **étape 9** : 136 jours × 25 variables de contexte (moyennes journalières, sans `Appliances`, `rv1` ni `rv2`). Forte redondance : 11 températures avec |r| moyen = 0,81 (elles suivent la saison), 10 humidités avec |r| moyen = 0,68 ; pression, vent, visibilité et `lights` presque indépendants. LEXIQUE : variables de contexte, redondance en clustering.
+- **Prochaine étape :** étape 10, normalisation et traitement de la redondance (choix à expliquer), puis choix de K.
+
 ## 2026-11-27 — Fares — café 2 (démo Streamlit, étape 1 + point de méthode K-Means)
 - **Fait :**
   - `app/app.py` : squelette à 3 pages (Données / Profils de journées / Prévision t+1h). La page **Données** est faite : chiffres clés, courbe sur une période choisie, rythme journalier moyen. Les données sont chargées une seule fois grâce à `@st.cache_data`. Les 3 pages sont testées avec `AppTest`, sans exception.
