@@ -1,6 +1,19 @@
 # Journal de bord
 <!-- Une entrée par session, la plus récente en haut -->
 
+## 2026-11-28 — Fares — distance (conclusion du notebook 04, fusion `partie-b` → `partie-a`)
+- **Fait :**
+  - Notebook 04 : conclusion générale (parties A et B, apport et limites du clustering) ; le plan en tête du notebook est mis à jour.
+  - Fusion de `origin/partie-b` dans `partie-a`. Seuls conflits : JOURNAL et LEXIQUE (ajouts des deux côtés), résolus en gardant tout (section « Notebook 03 » du LEXIQUE placée avant « Notebook 04 »). CLAUDE.md fusionné automatiquement (décisions 7-8 de Samir et complément K-Means).
+  - Notebook 04 branché sur `src/config.py` (`RANDOM_STATE` importé, décision 7). Notebooks 02 et 04 réexécutés : les `assert` passent, 35 features, et les résultats du notebook 04 sont **identiques**. App Streamlit testée, sans exception. Les notebooks 03 et 05 (Samir) n'ont pas été réexécutés.
+  - ROADMAP : **Café 2 coché** (les 5 modèles sont poussés) ; sous-tâches de la période à distance détaillées.
+- **Décisions :** aucune nouvelle.
+- **Blocages / questions (pour Samir) :**
+  1. ⚠️ **Heure d'été** : la validation et le test sont entièrement à l'heure d'été, le train surtout à l'heure d'hiver, donc les variables heure sont décalées d'1 h. Piste : variable « heure légale » (ablation ou amélioration).
+  2. Valider le critère RMSE pour le réglage (de mon côté : d'accord, la MAE favorise les prédictions « écrasées » vers la médiane).
+  3. Rappel de la règle : Samir a modifié mon notebook 02 (imports seulement, un `assert`), sans problème, mais à éviter ou à prévenir à l'avenir.
+- **Prochaine étape :** PR `partie-a` → `main` (après accord de Samir) ; démo : page Profils de journées, puis page Prévision avec XGBoost (`results/best_params.json`).
+
 ## 2026-11-28 — Fares — distance (décision K-Means complémentaire)
 - **Fait :** état des lieux. Samir a poussé sur `partie-b` les 5 modèles réglés, le notebook 05 et `src/config.py` (XGBoost : RMSE 80,4 / R² 0,205 en validation). La fusion n'est pas encore faite ; seuls JOURNAL et LEXIQUE sont en conflit.
 - **Décisions :** on **garde** le K-Means actuel sur les profils de consommation (profilage, conforme au Sujet 2) **et** on **ajoute** dans le notebook 04 un K-Means sur des variables journalières **sans `Appliances`** (températures, humidités, météo, `lights`), avec la même méthode (normalisation, coude/silhouette/Davies–Bouldin, stabilité). On examine ensuite la consommation de chaque groupe. La décision est notée dans CLAUDE.md. La page « Profils de journées » de la démo attend la fin de ce travail.
@@ -90,6 +103,36 @@
 - **Décisions :** choix **provisoire K = 2**, avec K = 3 comme candidat. Scaler et K-Means sont ajustés sur les 136 jours, parce que l'analyse est exploratoire.
 - **Blocages / questions :** ⚠️ si le numéro de cluster devient une feature des modèles de Samir, il faudra ajuster le scaler et K-Means sur les jours du train uniquement (sinon fuite). À discuter avec Samir. Ablation possible : normaliser par ligne (forme de la journée plutôt que niveau).
 - **Prochaine étape :** départager K = 2 et K = 3 : interprétation des centres (semaine/week-end, jours chargés/calmes), Davies–Bouldin, stabilité (plusieurs `random_state` / sous-échantillons).
+
+## 2026-11-27 (soir) — Samir — distance (tuning final + analyse des erreurs, branche `partie-b`)
+- **Fait :**
+  - `partie-b` poussée sur GitHub (pas de PR : fusion prévue au café 3) ; stash inutile de `main` supprimé.
+  - Notebook 03, section 9 « tuning final » : grilles poussées du côté où les meilleurs réglages touchaient le bord, même juge (TimeSeriesSplit sur le train, `gap=PURGE`, RMSE). Les 5 modèles s'améliorent en CV et en validation. Réglages gagnants enregistrés dans `results/best_params.json`.
+  - Nouveau `notebooks/05_analyse_erreurs.ipynb` sur XGBoost (final), validation uniquement : prédit/réel, erreur par heure, semaine/week-end, pics/normal, 10 pires erreurs, erreur par jour, importance par permutation. Figures `06` à `10` dans `results/figures/`.
+  - LEXIQUE : tuning final, `min_child_weight`, résidu, analyse des erreurs, prédictions écrasées, importance par permutation.
+- **Résultats (validation, final) :** **XGBoost RMSE 80,4 / R² 0,205 / MAE 42,4** (meilleur, CV 90,1) ; RandomForest 81,5 / 0,182 ; KNN 83,7 / 0,137 ; SVR 84,2 / 0,126 ; DecisionTree 85,7 / 0,095. Baseline : 85,1 / 0,108. 4 modèles sur 5 la battent.
+  - Analyse : les pics > 200 Wh = 7,5 % des lignes mais 77 % de l'erreur au carré ; le modèle ne prédit jamais plus de 242 Wh ; les pires erreurs sont des pics soudains (30 Wh → 780 Wh en 1 h). Gain net en milieu de journée et en semaine, presque nul aux heures de pics et le week-end. Le modèle utilise la conso récente et l'heure ; capteurs ≈ 0 ; `rv1` = 0.
+- **Décisions :** meilleur modèle actuel = XGBoost (final), devant RandomForest (écart faible) — à confirmer avec Fares au café 3. Pas d'ablation ce soir (prévues au café 3).
+- **Blocages / questions :** quelques réglages encore au bord (XGBoost profondeur 2 / 100 arbres, SVR ε = 20) : arrêt volontaire, gains devenus minimes.
+- **Prochaine étape :** café 3 : fusion `partie-b` → `main`, ablations (sans capteurs, cible `log1p`, éventuellement lags plus fins avec Fares), puis résultats gelés et évaluation unique sur le test.
+
+## 2026-11-27 — Samir — café 2 (corrections communes + 5 modèles, branche `partie-b`)
+- **Fait :**
+  - Git : `main` à jour ; `partie-b` mise à jour avec `main` (fast-forward, récupère `features.py`/`split.py`). Une modif sans contenu du notebook 03 sur `main` (numéros d'exécution) est restée dans `git stash`.
+  - `src/config.py` : `HORIZON = 6`, `HORIZON_DUREE`, `PAS`, `PURGE`, `RANDOM_STATE` ; remplace les 3 définitions de l'horizon (features, split, baselines) ; notebooks 02 et 03 branchés dessus (notebook 02 de Fares : imports seulement + un assert `rv2` absent, tous les assert passent).
+  - `rv2` retirée dans `build_features` (doublon de `rv1`) → 35 features.
+  - Notebook 03 : split provisoire remplacé par `build_features` + `chrono_split` ; baselines recalculées (Persistance MAE 50,4 / R² −0,47 ; Moyenne par heure MAE 47,7 / RMSE 85,1 / R² 0,108).
+  - 5 modèles par défaut (KNN et SVR en Pipeline avec StandardScaler) : aucun ne bat la moyenne par heure ; scores train vs validation → fort surapprentissage des arbres (DecisionTree R² train 1,00 / val −1,55), sous-apprentissage du SVR.
+  - Réglage avec `GridSearchCV` + `TimeSeriesSplit(n_splits=5, gap=PURGE)` sur le train, critère RMSE, petites grilles, `n_jobs=-1` (solution à la lenteur du SVR, C plafonné à 300). 7 min.
+  - `results/metrics.csv` : 22 lignes (défaut/réglé × validation/train + baselines), aucune ligne test.
+  - LEXIQUE : 5 modèles, StandardScaler, Pipeline, sur/sous-apprentissage, CV, TimeSeriesSplit, gap, GridSearchCV, régularisation, bord de grille, dérive de saison.
+- **Résultats (validation, réglés) :** RandomForest RMSE 82,2 / R² 0,168 (meilleur) ; XGBoost 82,5 / 0,162 ; KNN 83,8 / 0,136 ; SVR 85,1 / 0,109 (meilleure MAE 35,7) ; DecisionTree 86,0 / 0,089. 4 modèles sur 5 battent la moyenne par heure sur les 3 métriques, gain modeste.
+- **Décisions :** critère de réglage = RMSE (la MAE favorise le modèle « prudent » qui prédit ≈ médiane) — à valider avec Fares. Décisions 7 et 8 ajoutées dans CLAUDE.md (config.py, rv1 seule).
+- **Blocages / questions :**
+  - les capteurs de la maison font surapprendre les arbres (changement de saison hiver → printemps) : test exploratoire sans capteurs → RF MAE 42,7 / R² 0,20 ;
+  - meilleurs réglages au bord des grilles (côté prudent) ;
+  - `n_train` absent des lignes `train` de metrics.csv (cosmétique).
+- **Prochaine étape :** relecture complète du projet avec Samir (métriques, démarche, résultats) ; puis notebook 05 : ablations (sans capteurs, cible `log1p`, grilles élargies), avec Fares.
 
 ## 2026-11-27 — Fares — café 2 (fusion `partie-a` → `main`)
 - **Fait :**
