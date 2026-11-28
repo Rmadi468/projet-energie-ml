@@ -10,7 +10,12 @@
 - **Décisions :** option « un représentant par famille » plutôt que 25 colonnes ou une ACP (lisibilité). La saison est une variable confondante, à vérifier à l'étape 12.
 - **Fait (suite) :** **étape 11**, K de 2 à 8 sur `X_ctx`. Coude net à K = 3 (part expliquée : 26 % → 40 %, puis +5 à 6 points par groupe). Silhouette 0,225 (K = 2) ≈ 0,222 (K = 3), puis environ 0,17. DB : 1,59 (K = 2), 1,52 (K = 3). Aucun groupe d'un seul jour.
 - **Décisions :** choix provisoire **K = 3** (K = 2 candidat). La structure est un peu plus marquée qu'en partie A, mais reste faible.
-- **Prochaine étape :** étape 12, interprétation des groupes et vérification de la confusion avec la saison (date).
+- **Fait (suite) :** **étape 12**.
+  - K = 2 = hiver (janvier à mars) / printemps (avril-mai) ; ARI de 0,70 avec 2 blocs chronologiques, donc une simple redécoupe du calendrier.
+  - K = 3 : « hiver gris et venteux » (37 jours, humide 87 %, vent 5,8, pression 753, janvier-février), « printemps doux » (51 jours, 12 °C, avril-mai), « froid sec et calme » (48 jours, 3,8 °C, pression 759, présent de **janvier à avril**). ARI de 0,33 avec 3 blocs.
+  - LEXIQUE : test de confusion avec le temps.
+- **Décisions :** l'interprétation renforce **K = 3**. À l'étape 14, la comparaison la plus parlante sera groupe 0 contre groupe 2 (deux types de temps sur la même période d'hiver) ; pour le groupe 1, saison et contexte sont confondus.
+- **Prochaine étape :** étape 13, stabilité (ARI, Jaccard) pour K = 2 et K = 3.
 
 ## 2026-11-27 — Fares — café 2 (démo Streamlit, étape 1 + point de méthode K-Means)
 - **Fait :**
