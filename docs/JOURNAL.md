@@ -1,6 +1,24 @@
 # Journal de bord
 <!-- Une entrée par session, la plus récente en haut -->
 
+## 2026-11-28 — Fares — distance (démo : page Profils de journées, fin de session)
+- **Fait :**
+  - `src/clustering.py` (code commun) : `jours_complets`, `profils_journaliers`, `contexte_journalier`, `kmeans_jours`. Ce sont les calculs du notebook 04, dont les résultats sont reproduits à l'identique (108 / 28 jours ; 37 / 51 / 48 jours).
+  - `app/app.py`, page **Profils de journées**, en deux onglets :
+    - **Types de consommation (K = 2)** : jours types, exploration d'un jour précis comparé au jour type de son groupe ;
+    - **Types de temps (K = 3)** : tableau des centres en unités d'origine, consommation par groupe, Mann–Whitney recalculé en direct (p = 0,38), profils horaires (décalage d'heure d'été).
+  - Les groupes sont nommés **d'après leurs caractéristiques** (niveau de conso, température, pression), jamais d'après le numéro K-Means, qui est arbitraire.
+  - Les 3 pages sont testées avec AppTest, sans exception. ROADMAP : squelette de la démo coché.
+  - Explication à Fares : travailler en parallèle, c'est se répartir les tâches ; la règle est de ne pas **modifier** le notebook de l'autre, et lire ou réutiliser ses résultats (`best_params.json`) est prévu. La démo se met à jour automatiquement si Samir change ses réglages ou `src/features.py`.
+  - LEXIQUE : nommer les clusters par leurs caractéristiques.
+- **Décisions :** aucune nouvelle.
+- **Blocages / questions (à dire à Samir avant la PR de demain) :**
+  1. Fares a fusionné `partie-b` **dans `partie-a`** dès le 28/11 (Samir prévoyait de fusionner au café 3). Ni `partie-b` ni `main` n'ont été modifiées.
+  2. Heure d'été : variables heure décalées sur la validation et le test.
+  3. Reproductibilité de XGBoost selon le nombre de cœurs (`n_jobs`) : l'`assert` du notebook 05 échoue sur d'autres machines.
+  4. Si le meilleur modèle final devient RandomForest au café 3, environ 3 lignes de `app.py` sont à adapter.
+- **Prochaine étape :** demain, en parler à Samir, puis PR `partie-a` → `main`. Ensuite, café 3 : ablations (dont « heure légale »), résultats gelés, évaluation unique sur le test.
+
 ## 2026-11-28 — Fares — distance (démo : page Prévision t+1h)
 - **Fait :**
   - `app/app.py`, page **Prévision t+1h** : scénario jouable sur la **validation** (jour + instant t), avec la conso à t, le réel à t + 1 h, XGBoost, la moyenne par heure et la persistance, leurs erreurs, la courbe de toute la journée (réel contre prévisions) et un bilan MAE / RMSE / R² sur toute la validation.

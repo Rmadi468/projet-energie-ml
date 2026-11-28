@@ -10,7 +10,7 @@
 - [ ] Distance : A = K-Means + squelette démo · B = tuning final + analyse des erreurs
   - [x] B : tuning final + analyse des erreurs (notebooks 03 et 05)
   - [x] A : K-Means complet, parties A (consommation, K = 2) et B (contexte sans `Appliances`, K = 3)
-  - [ ] A : démo Streamlit (page Données faite ; Profils et Prévision à faire)
+  - [x] A : squelette de la démo Streamlit (3 pages : Données, Profils de journées, Prévision t+1h)
 - [ ] Café 3 (02-03/12) : ablations, amélioration, figures → RÉSULTATS GELÉS
 - [ ] Distance : rédaction de l'article, démo, README
 - [ ] Café 4 (05/12) : relecture, slides, test de reproduction → DÉPÔT 06/12 minuit

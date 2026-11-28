@@ -22,7 +22,10 @@ import json  # noqa: E402
 
 from xgboost import XGBRegressor  # noqa: E402
 
+from scipy.stats import mannwhitneyu  # noqa: E402
+
 from src.baselines import HourlyMeanBaseline, PersistenceBaseline  # noqa: E402
+from src.clustering import contexte_journalier, kmeans_jours, profils_journaliers  # noqa: E402
 from src.config import HORIZON_DUREE, RANDOM_STATE  # noqa: E402
 from src.data import load_data  # noqa: E402
 from src.evaluate import compute_metrics  # noqa: E402
@@ -77,6 +80,38 @@ def preparer_prevision() -> dict:
     rmse_attendu = metriques.loc[("XGBoost (final)", "validation"), "RMSE"]
     return {"resultats": resultats, "rmse_demo": rmse_demo, "rmse_attendu": rmse_attendu,
             "params": params["XGBoost"]}
+
+
+@st.cache_data
+def preparer_profils() -> dict:
+    """Refait les deux K-Means du notebook 04 (fonctions communes de src/clustering.py).
+
+    Les numéros de cluster de K-Means sont arbitraires : on nomme chaque groupe d'après
+    ses caractéristiques (niveau de conso, température, pression), jamais d'après son numéro.
+    """
+    donnees = load_data()
+
+    # Partie A : profils de consommation, K = 2
+    profils = profils_journaliers(donnees)
+    lab_a, centres_a = kmeans_jours(profils, 2)
+    charge = int(centres_a.mean(axis=1).idxmax())          # le centre le plus haut = « chargé »
+    noms_a = {charge: "jour chargé en journée", 1 - charge: "jour ordinaire"}
+    groupe_a = pd.Series([noms_a[g] for g in lab_a], index=profils.index)
+    centres_a.index = [noms_a[g] for g in range(2)]
+
+    # Partie B : contexte sans Appliances, K = 3
+    contexte = contexte_journalier(donnees)
+    lab_b, centres_b = kmeans_jours(contexte, 3)
+    printemps = int(centres_b["T_ext"].idxmax())            # le plus doux dehors
+    reste = [g for g in range(3) if g != printemps]
+    gris = min(reste, key=lambda g: centres_b.loc[g, "Press_mm_hg"])  # pression basse = dépression
+    sec = [g for g in reste if g != gris][0]                # pression haute = anticyclone
+    noms_b = {printemps: "printemps doux", gris: "hiver gris et venteux", sec: "froid sec et calme"}
+    groupe_b = pd.Series([noms_b[g] for g in lab_b], index=contexte.index)
+    centres_b.index = [noms_b[g] for g in range(3)]
+
+    return {"profils": profils, "groupe_a": groupe_a, "centres_a": centres_a,
+            "contexte": contexte, "groupe_b": groupe_b, "centres_b": centres_b}
 
 
 # --------------------------------------------------------------------------
@@ -140,7 +175,83 @@ if page == "Données":
 # --------------------------------------------------------------------------
 elif page == "Profils de journées (K-Means)":
     st.title("Profils de journées")
-    st.info("À venir : les 2 types de journées trouvés par K-Means (notebook 04).")
+    st.write(
+        "Deux regroupements **K-Means** des 136 jours complets (notebook 04), sans jamais "
+        "utiliser la cible t+1h : par **forme de consommation**, puis par **contexte** "
+        "(météo, climat intérieur, éclairage) **sans regarder la consommation**."
+    )
+    prof = preparer_profils()
+    profils, groupe_a, groupe_b = prof["profils"], prof["groupe_a"], prof["groupe_b"]
+    onglet_a, onglet_b = st.tabs(["Types de consommation (K = 2)", "Types de temps (K = 3)"])
+
+    # --- Partie A : formes de consommation ------------------------------------
+    with onglet_a:
+        tailles_a = groupe_a.value_counts()
+        c1, c2 = st.columns(2)
+        c1.metric("Jours ordinaires", int(tailles_a["jour ordinaire"]))
+        c2.metric("Jours chargés en journée", int(tailles_a["jour chargé en journée"]))
+
+        courbes = prof["centres_a"].T.copy()
+        courbes["moyenne de tous les jours"] = profils.mean().values
+        courbes.index = range(24)
+        courbes.index.name = "heure"
+        st.line_chart(courbes, y_label="Wh moyen / 10 min")
+        st.caption("Jour type de chaque groupe. Le « jour chargé » consomme beaucoup de 8 h à 18 h "
+                   "(quelqu'un à la maison) ; le « jour ordinaire » n'a qu'un pic le soir. "
+                   "Ce n'est pas semaine contre week-end : environ 28 % de week-ends dans chaque groupe.")
+
+        # Explorer un jour précis
+        jour_a = st.selectbox("Voir un jour précis", profils.index.date,
+                              format_func=lambda d: d.strftime("%A %d/%m/%Y"))
+        nom_groupe = groupe_a[pd.Timestamp(jour_a)]
+        comparaison = pd.DataFrame({
+            "ce jour": profils.loc[pd.Timestamp(jour_a)].values,
+            f"jour type « {nom_groupe} »": prof["centres_a"].loc[nom_groupe].values,
+        })
+        comparaison.index.name = "heure"
+        st.write(f"Groupe de ce jour : **{nom_groupe}**")
+        st.line_chart(comparaison, y_label="Wh moyen / 10 min")
+
+        st.info("Structure faible (silhouette 0,26) : les journées forment un continuum plutôt que "
+                "des familles nettes. Le découpage est cependant très stable (ARI médian 1,00).")
+
+    # --- Partie B : types de temps et consommation ------------------------------
+    with onglet_b:
+        st.write("Groupes formés **sans `Appliances`**, à partir de 8 variables de contexte. "
+                 "On regarde la consommation **après coup** (variable externe).")
+        centres_b = prof["centres_b"].rename(columns={
+            "T_int": "T intérieure (°C)", "RH_int": "Humidité int. (%)", "T_ext": "T extérieure (°C)",
+            "RH_ext": "Humidité ext. (%)", "Press_mm_hg": "Pression (mm Hg)",
+            "Windspeed": "Vent (m/s)", "Visibility": "Visibilité (km)", "lights": "Éclairage (Wh)"})
+        centres_b.insert(0, "jours", groupe_b.value_counts().reindex(centres_b.index).values)
+        st.dataframe(centres_b.style.format("{:.1f}", subset=centres_b.columns[1:]))
+
+        # Consommation de chaque groupe de contexte
+        conso_jour = profils.mean(axis=1)
+        st.subheader("Ces types de temps consomment-ils différemment ?")
+        st.bar_chart(conso_jour.groupby(groupe_b).mean().rename("Wh moyen / 10 min"))
+
+        # Comparaison sur la même période (janvier-mars) pour neutraliser la saison
+        hiver = conso_jour.index.month <= 3
+        gris = conso_jour[(groupe_b == "hiver gris et venteux").values & hiver]
+        sec = conso_jour[(groupe_b == "froid sec et calme").values & hiver]
+        p_val = mannwhitneyu(gris, sec, alternative="two-sided").pvalue
+        st.write(f"Même période (janvier-mars) : « hiver gris » médiane **{gris.median():.0f} Wh** "
+                 f"contre « froid sec » **{sec.median():.0f} Wh**, test de Mann–Whitney "
+                 f"**p = {p_val:.2f}**.")
+        st.info("Nous n'avons **pas détecté** d'effet du type de temps sur la consommation (un effet "
+                "modeste ne peut pas être exclu avec une quarantaine de jours par groupe). C'est cohérent "
+                "avec les modèles supervisés, où les capteurs pèsent très peu : la consommation semble "
+                "surtout dictée par le comportement des occupants.")
+
+        # Profil horaire par type de temps : révèle le décalage d'heure d'été
+        par_temps = profils.groupby(groupe_b.values).mean().T
+        par_temps.index = range(24)
+        par_temps.index.name = "heure"
+        st.line_chart(par_temps, y_label="Wh moyen / 10 min")
+        st.caption("Au « printemps doux » (avril-mai), le pic du soir arrive 1 h plus tôt : les "
+                   "horodatages du dataset ne passent pas à l'heure d'été (27/03/2016), alors que les "
+                   "habitants, eux, y passent.")
 
 
 # --------------------------------------------------------------------------
