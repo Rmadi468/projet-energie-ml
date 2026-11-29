@@ -20,5 +20,12 @@ HORIZON_DUREE = HORIZON * PAS
 # Égale à l'horizon : ce sont exactement les lignes dont la cible tombe dans le jeu suivant.
 PURGE = HORIZON
 
+# Passage à l'heure d'été en Belgique (café 3) : le dimanche 27/03/2016 à 02:00, les
+# horloges passent à 03:00. Les horodatages du dataset, eux, restent à l'heure d'hiver
+# (UTC+1 fixe). Avec l'option heure_legale de src/features.py, on ajoute 1 h à tout
+# instant situé à partir de ce moment. (Retour à l'heure d'hiver le 30/10/2016 :
+# après la fin des données, le 27/05, donc rien à gérer.)
+CHANGEMENT_HEURE_ETE = pd.Timestamp("2016-03-27 02:00")
+
 # Graine aléatoire unique du projet (reproductibilité)
 RANDOM_STATE = 42

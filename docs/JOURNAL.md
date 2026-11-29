@@ -1,6 +1,17 @@
 # Journal de bord
 <!-- Une entrée par session, la plus récente en haut -->
 
+## 2026-11-29 — Fares — café 3 (option heure légale, branche `cafe3-heure-legale`)
+- **Fait :**
+  - `src/config.py` : `CHANGEMENT_HEURE_ETE = 27/03/2016 02:00`.
+  - `src/features.py` : nouvelle fonction `heure_de(instants, heure_legale)` et paramètre `heure_legale=False` dans `add_calendar_features` et `build_features`. Avec `True`, seules `hour`, `hour_sin` et `hour_cos` changent (+1 h à partir du changement d'heure).
+  - `src/baselines.py` : `HourlyMeanBaseline(heure_legale=False)` utilise la même fonction `heure_de`, ce qui garde la comparaison juste.
+  - Vérifications : par défaut, `build_features` et la baseline donnent un résultat **identique** à avant (`assert_frame_equal`) ; avec l'option, +1 h exactement à partir du 27/03 à 02:00 ; le notebook 02, exécuté en entier, passe tous ses `assert` sans erreur.
+  - LEXIQUE : heure légale, option désactivée par défaut.
+- **Décisions (avec Samir) :** l'option heure légale est ajoutée dans le code commun, désactivée par défaut ; Samir la teste en ablation (modèles ET baseline « moyenne par heure » en heure légale).
+- **Blocages / questions :** `day_of_week` et `is_weekend` restent à l'heure d'hiver : ça ne concerne que les instants prédits entre 23 h et minuit en été, ce qui est négligeable. `n_jobs` de XGBoost n'est pas encore fixé.
+- **Prochaine étape :** Samir relit et fusionne la PR, puis lance l'ablation heure légale ; ensuite on gèle les résultats et on évalue une seule fois sur le test.
+
 ## 2026-11-28/29 — Samir — distance (relecture du projet, branche `partie-b`)
 - **Fait :** relecture guidée, sans modifier le code : `src/config.py`, `data.py`, `features.py`, `split.py`, `baselines.py`, `evaluate.py`, puis notebook 03 sections 1 à 7 (baselines, 5 modèles par défaut, train vs validation). Points clarifiés : le rôle de `fit` / `predict`, le fait que c'est `evaluate_model` qui entraîne tous les modèles (baselines comprises), et la relation entre `src/` (les outils) et les notebooks (qui les appellent).
 - **Piste pour le café 3 (remarquée par un ami) : le changement d'heure du 27/03/2016.** Les horodatages semblent rester à l'heure d'hiver : à partir du 27/03, tout le profil journalier recule d'une heure (pic du soir à 18 h avant, 17 h après ; pic du matin 11 h → 10 h). Le train mélange donc ~7 semaines « hiver » et ~3 semaines « été », ce qui brouille le pic, alors que validation et test sont entièrement « été ». Cohérent avec l'analyse des erreurs : presque aucun gain à 17-18 h.
