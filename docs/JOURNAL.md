@@ -10,8 +10,141 @@
   - Gain attendu : réel mais modeste (l'heure seule explique ~11 % de la variance, R² de la baseline ; l'essentiel de l'erreur vient de pics soudains).
   - Vérifier dans l'article original s'il en parle avant de l'écrire dans le rapport.
 - **Décisions :** aucune ; l'heure légale touche `src/features.py` (code commun) → à décider avec Fares au café 3.
+- **Fait (29/11) :** `main` (PR #2 de Fares) fusionnée dans `partie-b` ; seul conflit : JOURNAL (ajouts des deux côtés, tout gardé). `src/` inchangé côté main sauf l'ajout de `src/clustering.py`, donc les résultats des notebooks 03 et 05 restent valables. PR `partie-b` → `main` ouverte.
+- **Blocages / questions :** reproductibilité signalée par Fares : le RMSE de XGBoost varie légèrement selon le nombre de cœurs (80,37 / 80,35 / 80,31), donc l'`assert` à 1e-6 du notebook 05 échoue sur une autre machine. À régler avant le test de reproduction (café 3 ou 4) : fixer `n_jobs` et/ou une tolérance.
+- **Prochaine étape :** relire notebook 03 sections 8 à 10 et le notebook 05 ; café 3 : ablations (sans capteurs, log1p, heure légale), résultats gelés, évaluation unique sur le test.
+
+## 2026-11-28 — Fares — distance (démo : page Profils de journées, fin de session)
+- **Fait :**
+  - `src/clustering.py` (code commun) : `jours_complets`, `profils_journaliers`, `contexte_journalier`, `kmeans_jours`. Ce sont les calculs du notebook 04, dont les résultats sont reproduits à l'identique (108 / 28 jours ; 37 / 51 / 48 jours).
+  - `app/app.py`, page **Profils de journées**, en deux onglets :
+    - **Types de consommation (K = 2)** : jours types, exploration d'un jour précis comparé au jour type de son groupe ;
+    - **Types de temps (K = 3)** : tableau des centres en unités d'origine, consommation par groupe, Mann–Whitney recalculé en direct (p = 0,38), profils horaires (décalage d'heure d'été).
+  - Les groupes sont nommés **d'après leurs caractéristiques** (niveau de conso, température, pression), jamais d'après le numéro K-Means, qui est arbitraire.
+  - Les 3 pages sont testées avec AppTest, sans exception. ROADMAP : squelette de la démo coché.
+  - Explication à Fares : travailler en parallèle, c'est se répartir les tâches ; la règle est de ne pas **modifier** le notebook de l'autre, et lire ou réutiliser ses résultats (`best_params.json`) est prévu. La démo se met à jour automatiquement si Samir change ses réglages ou `src/features.py`.
+  - LEXIQUE : nommer les clusters par leurs caractéristiques.
+- **Décisions :** aucune nouvelle.
+- **Blocages / questions (à dire à Samir avant la PR de demain) :**
+  1. Fares a fusionné `partie-b` **dans `partie-a`** dès le 28/11 (Samir prévoyait de fusionner au café 3). Ni `partie-b` ni `main` n'ont été modifiées.
+  2. Heure d'été : variables heure décalées sur la validation et le test.
+  3. Reproductibilité de XGBoost selon le nombre de cœurs (`n_jobs`) : l'`assert` du notebook 05 échoue sur d'autres machines.
+  4. Si le meilleur modèle final devient RandomForest au café 3, environ 3 lignes de `app.py` sont à adapter.
+- **Prochaine étape :** demain, en parler à Samir, puis PR `partie-a` → `main`. Ensuite, café 3 : ablations (dont « heure légale »), résultats gelés, évaluation unique sur le test.
+
+## 2026-11-28 — Fares — distance (démo : page Prévision t+1h)
+- **Fait :**
+  - `app/app.py`, page **Prévision t+1h** : scénario jouable sur la **validation** (jour + instant t), avec la conso à t, le réel à t + 1 h, XGBoost, la moyenne par heure et la persistance, leurs erreurs, la courbe de toute la journée (réel contre prévisions) et un bilan MAE / RMSE / R² sur toute la validation.
+  - XGBoost reconstruit comme dans le notebook 05 (`best_params.json`, fit sur le train uniquement), entraîné une fois (`@st.cache_resource`). Le test n'est pas utilisé.
+  - Testée avec AppTest (3 pages, aucune exception). Baselines identiques à `metrics.csv` (RMSE 85,11 et 109,32).
+  - LEXIQUE : scénario de prévision, `@st.cache_resource`, non-déterminisme multi-cœurs.
+  - Critère RMSE validé par Fares (Samir demandait son avis).
+- **Décisions :** démo jouée sur la validation uniquement. Contrôle de reproductibilité de la démo avec une tolérance de 1 %.
+- **Blocages / questions :** ⚠️ **à signaler à Samir, reproductibilité** : le RMSE de XGBoost dépend du nombre de cœurs (80,37 chez Samir ; 80,35 avec `n_jobs=-1` et 80,31 avec `n_jobs=1` chez Fares). L'`assert` à 1e-6 du notebook 05 échouera sur toute autre machine, y compris celle du correcteur. Piste : fixer `n_jobs` à une constante (dans `src/config.py` ?) puis régénérer `metrics.csv`, avant le test de reproduction du café 4.
+- **Prochaine étape :** démo, page Profils de journées (parties A et B du notebook 04) ; demain, PR `partie-a` → `main`.
+
+## 2026-11-28 — Fares — distance (conclusion du notebook 04, fusion `partie-b` → `partie-a`)
+- **Fait :**
+  - Notebook 04 : conclusion générale (parties A et B, apport et limites du clustering) ; le plan en tête du notebook est mis à jour.
+  - Fusion de `origin/partie-b` dans `partie-a`. Seuls conflits : JOURNAL et LEXIQUE (ajouts des deux côtés), résolus en gardant tout (section « Notebook 03 » du LEXIQUE placée avant « Notebook 04 »). CLAUDE.md fusionné automatiquement (décisions 7-8 de Samir et complément K-Means).
+  - Notebook 04 branché sur `src/config.py` (`RANDOM_STATE` importé, décision 7). Notebooks 02 et 04 réexécutés : les `assert` passent, 35 features, et les résultats du notebook 04 sont **identiques**. App Streamlit testée, sans exception. Les notebooks 03 et 05 (Samir) n'ont pas été réexécutés.
+  - ROADMAP : **Café 2 coché** (les 5 modèles sont poussés) ; sous-tâches de la période à distance détaillées.
+- **Décisions :** aucune nouvelle.
+- **Blocages / questions (pour Samir) :**
+  1. ⚠️ **Heure d'été** : la validation et le test sont entièrement à l'heure d'été, le train surtout à l'heure d'hiver, donc les variables heure sont décalées d'1 h. Piste : variable « heure légale » (ablation ou amélioration).
+  2. Valider le critère RMSE pour le réglage (de mon côté : d'accord, la MAE favorise les prédictions « écrasées » vers la médiane).
+  3. Rappel de la règle : Samir a modifié mon notebook 02 (imports seulement, un `assert`), sans problème, mais à éviter ou à prévenir à l'avenir.
+- **Prochaine étape :** PR `partie-a` → `main` (après accord de Samir) ; démo : page Profils de journées, puis page Prévision avec XGBoost (`results/best_params.json`).
+
+## 2026-11-28 — Fares — distance (décision K-Means complémentaire)
+- **Fait :** état des lieux. Samir a poussé sur `partie-b` les 5 modèles réglés, le notebook 05 et `src/config.py` (XGBoost : RMSE 80,4 / R² 0,205 en validation). La fusion n'est pas encore faite ; seuls JOURNAL et LEXIQUE sont en conflit.
+- **Décisions :** on **garde** le K-Means actuel sur les profils de consommation (profilage, conforme au Sujet 2) **et** on **ajoute** dans le notebook 04 un K-Means sur des variables journalières **sans `Appliances`** (températures, humidités, météo, `lights`), avec la même méthode (normalisation, coude/silhouette/Davies–Bouldin, stabilité). On examine ensuite la consommation de chaque groupe. La décision est notée dans CLAUDE.md. La page « Profils de journées » de la démo attend la fin de ce travail.
+- **Blocages / questions :** toujours ouverts : critère RMSE (Samir attend ma validation), meilleur modèle (XGBoost ou RandomForest), modification de mon notebook 02 par Samir (imports seulement) à évoquer.
+- **Fait (suite) :** notebook 04, partie B, **étape 9** : 136 jours × 25 variables de contexte (moyennes journalières, sans `Appliances`, `rv1` ni `rv2`). Forte redondance : 11 températures avec |r| moyen = 0,81 (elles suivent la saison), 10 humidités avec |r| moyen = 0,68 ; pression, vent, visibilité et `lights` presque indépendants. LEXIQUE : variables de contexte, redondance en clustering.
+- **Fait (suite) :** **étape 10**. Chaque famille est résumée par sa moyenne : 8 variables (`T_int`, `RH_int`, `T_ext`, `RH_ext`, `Press_mm_hg`, `Windspeed`, `Visibility`, `lights`) ; `Tdewpoint` est retirée (calculée à partir de T et RH). |r| moyen de 0,27. Normalisation par StandardScaler (`X_ctx`). Un axe saison demeure : corrélation avec le numéro du jour de 0,84 pour `T_int`, −0,87 pour `RH_ext`, 0,69 pour `T_ext`, −0,45 pour `lights`.
+- **Décisions :** option « un représentant par famille » plutôt que 25 colonnes ou une ACP (lisibilité). La saison est une variable confondante, à vérifier à l'étape 12.
+- **Fait (suite) :** **étape 11**, K de 2 à 8 sur `X_ctx`. Coude net à K = 3 (part expliquée : 26 % → 40 %, puis +5 à 6 points par groupe). Silhouette 0,225 (K = 2) ≈ 0,222 (K = 3), puis environ 0,17. DB : 1,59 (K = 2), 1,52 (K = 3). Aucun groupe d'un seul jour.
+- **Décisions :** choix provisoire **K = 3** (K = 2 candidat). La structure est un peu plus marquée qu'en partie A, mais reste faible.
+- **Fait (suite) :** **étape 12**.
+  - K = 2 = hiver (janvier à mars) / printemps (avril-mai) ; ARI de 0,70 avec 2 blocs chronologiques, donc une simple redécoupe du calendrier.
+  - K = 3 : « hiver gris et venteux » (37 jours, humide 87 %, vent 5,8, pression 753, janvier-février), « printemps doux » (51 jours, 12 °C, avril-mai), « froid sec et calme » (48 jours, 3,8 °C, pression 759, présent de **janvier à avril**). ARI de 0,33 avec 3 blocs.
+  - LEXIQUE : test de confusion avec le temps.
+- **Décisions :** l'interprétation renforce **K = 3**. À l'étape 14, la comparaison la plus parlante sera groupe 0 contre groupe 2 (deux types de temps sur la même période d'hiver) ; pour le groupe 1, saison et contexte sont confondus.
+- **Fait (suite) :** **étape 13**, stabilité. 20 `random_state` : ARI minimum de 1,000 (K = 2) et de 0,918 (K = 3). 50 sous-échantillons : ARI médian / minimum de 0,89 / 0,39 (K = 2) et de 0,86 / **0,69** (K = 3). Jaccard pour K = 3 : 0,86 / 0,95 / **0,92** (« froid sec et calme »), aucun groupe dissous.
+- **Décisions :** **K = 3 retenu pour la partie B** : coude, meilleur DB, peu confondu avec le calendrier, stable. Test de robustesse proposé après l'étape 14 : refaire le clustering sans `lights` (indicateur de présence, proche du comportement de consommation).
+- **Fait (suite) :** **étape 14**, consommation des groupes de contexte (`Appliances` en variable externe).
+  - Moyennes de 94,6 / 99,5 / 98,5 Wh (97,4 au global). Part de jours « chargés » (partie A) : 19 / 24 / 20 % (21 % au global).
+  - Même période (janvier-mars), « hiver gris » contre « froid sec » : médianes de 96 et 92 Wh, Mann–Whitney p = 0,38. « Printemps doux » contre les autres : p = 0,92.
+  - **Conclusion : le contexte (météo, climat intérieur) n'explique pas la consommation**, c'est le comportement qui la fait varier. C'est cohérent avec le notebook 05 de Samir (capteurs d'importance ≈ 0 dans XGBoost).
+  - **Découverte : heure d'été.** L'horloge ne saute pas le 27/03/2016, mais le pic du soir passe de 18 h à 17 h à cette date (6 h : 52 → 72 Wh). Les horodatages sont très probablement restés à l'heure d'hiver.
+  - LEXIQUE : p-valeur / Mann–Whitney, horodatage sans heure d'été.
+- **Blocages / questions :** ⚠️ **à signaler à Samir** : le train est surtout à l'heure d'hiver, la validation et le test entièrement à l'heure d'été, donc `hour`, `hour_sin`, `hour_cos` et la baseline « moyenne par heure » sont décalés d'1 h sur la validation et le test. Piste d'amélioration ou d'ablation : variable « heure légale » (+1 h à partir du 27/03), sans fuite. Le test sans `lights` devient secondaire (aucun écart de consommation à expliquer).
+- **Prochaine étape :** conclusion générale du notebook 04 (partie A + partie B), puis push et fusion avec `partie-b`.
+
+## 2026-11-27 — Fares — café 2 (démo Streamlit, étape 1 + point de méthode K-Means)
+- **Fait :**
+  - `app/app.py` : squelette à 3 pages (Données / Profils de journées / Prévision t+1h). La page **Données** est faite : chiffres clés, courbe sur une période choisie, rythme journalier moyen. Les données sont chargées une seule fois grâce à `@st.cache_data`. Les 3 pages sont testées avec `AppTest`, sans exception.
+  - Relecture de la section démo du sujet : il demande une « démonstration de **prévision pour un scénario** » (Sujet 2, point 8). La page Prévision est donc le cœur de la démo.
+  - LEXIQUE : Streamlit, `@st.cache_data`, AppTest.
+- **Décisions :** la page Prévision utilisera d'abord les baselines, puis le meilleur modèle de Samir dès qu'il sera poussé.
+- **Blocages / questions (à trancher avec Samir) :** ⚠️ le sujet (III.3) demande d'examiner la relation des clusters « avec la cible connue, **sans utiliser cette cible pour entraîner K-Means** ». Nos profils sont construits sur `Appliances`, la variable prédite, même si la cible t+1h n'est jamais utilisée. Un correcteur peut juger la relation clusters/cible circulaire. Deux options :
+  1. garder et justifier (profilage de la consommation, problématique du Sujet 2) ;
+  2. ajouter un K-Means sur des variables **sans `Appliances`** (températures, humidités, météo, `lights`), puis examiner la consommation de chaque groupe.
+  Recommandation : l'option 2, en complément.
+- **Prochaine étape :** démo, page Profils de journées (K = 2) ; décision sur le point K-Means avec Samir.
+
+## 2026-11-27 — Fares — café 2 (notebook 04, étape 8 : ablation de la normalisation)
+- **Fait :** ablation de la normalisation par ligne (chaque jour divisé par sa moyenne : forme sans niveau). K = 2 donne « journée tournée vers le soir » (79 jours, pic à 18 h) et « journée active » (57 jours, pic à 11 h). 26 des 28 jours « chargés » de la référence tombent dans « journée active », qui contient aussi 31 jours « ordinaires » de plus bas niveau. ARI avec la référence : 0,26. Métriques moins bonnes : silhouette 0,15 (contre 0,26), DB 2,20 (contre 1,87), stabilité médiane 0,93 mais minimum 0,14. LEXIQUE : ablation, normalisation par ligne.
+- **Décisions :** on garde la normalisation par colonne et K = 2. L'ablation confirme que le contraste principal porte sur le **moment** de la consommation (journée ou soir), et que le niveau suit.
+- **Blocages / questions :** cluster comme feature, toujours à trancher avec Samir.
+- **Prochaine étape :** squelette de la démo Streamlit (`app/`).
+
+## 2026-11-27 — Fares — café 2 (notebook 04, étape 7 : stabilité, choix final de K)
+- **Fait :** stabilité par ARI et Jaccard par groupe.
+  - 20 `random_state` : ARI minimum de 1,000 pour K = 2, de 0,898 pour K = 3.
+  - 50 sous-échantillons de 80 % des jours : ARI médian de 1,00 pour K = 2 (min 0,66), de 0,77 pour K = 3 (min 0,37).
+  - Le groupe « jour chargé » est solide (Jaccard 0,95 avec K = 2 comme avec K = 3). Le groupe « soirée prolongée » de K = 3 est fragile : Jaccard 0,62, dissous dans 46 % des tirages.
+  - Ajout d'une conclusion du notebook (tableau des 4 critères) et de 4 notions au LEXIQUE (stabilité, ARI, Jaccard, sous-échantillonnage).
+- **Décisions :** **K = 2 retenu** (« jour ordinaire » / « jour chargé en journée ») : meilleure silhouette, stabilité quasi parfaite, groupes interprétables. « Soirée prolongée » sera présentée comme une tendance, pas comme un type de journée. Structure faible, à dire honnêtement à la soutenance.
+- **Blocages / questions :** toujours ouvert avec Samir : utilise-t-on le cluster comme feature ? Si oui, il faut réajuster scaler et K-Means sur les jours du train uniquement.
+- **Prochaine étape :** ablation possible (normalisation par ligne : forme plutôt que niveau), puis squelette de la démo Streamlit (`app/`).
+
+## 2026-11-27 — Fares — café 2 (notebook 04, étape 6 : Davies–Bouldin)
+- **Fait :** Davies–Bouldin pour K = 2 à 8, ajouté au tableau `resultats`, avec une figure silhouette + DB. Valeurs : 1,87 (K = 2), 1,76 (K = 3), 2,01 (K = 4), 1,63 (5), 1,72 (6), 1,41 (7), 1,60 (8).
+- **Décisions :** les K qui ont des groupes d'un seul jour (5, 7, 8) sont écartés : leur DB est artificiellement bas. La silhouette préfère K = 2, DB préfère K = 3 ; les deux éliminent K ≥ 4. Le choix reste donc entre K = 2 et K = 3.
 - **Blocages / questions :** aucun.
-- **Prochaine étape :** relire notebook 03 sections 8 à 10 et le notebook 05 ; café 3 : ablations (sans capteurs, log1p, heure légale), fusion `partie-b` → `main`, évaluation unique sur le test.
+- **Prochaine étape :** étape 7, stabilité. On compare les découpages entre plusieurs `random_state` et sur des sous-échantillons de jours (indice de Rand ajusté) pour départager K = 2 et K = 3.
+
+## 2026-11-27 — Fares — café 2 (notebook 04, étape 5 : interprétation des centres)
+- **Fait :**
+  - `04_kmeans.ipynb`, étape 5 : centres K = 2 et K = 3 ramenés en Wh (`inverse_transform`), résumé chiffré par cluster, croisement avec le calendrier (après coup, sans fuite).
+  - **K = 2** : « jour ordinaire » (108 jours, ≈ 85 Wh, un pic à 18 h) / « jour chargé en journée » (28 jours, ≈ 145 Wh, haut de 8 h à 18 h, pic à 11 h).
+  - **K = 3** : le groupe « chargé » est conservé (27 des 28 jours restent ensemble). Les jours ordinaires se coupent en 92 « ordinaires » et 17 « soirée prolongée » (pic ≈ 260 Wh entre 18 h et 20 h).
+  - Le calendrier **n'explique pas** les groupes : 28 % de week-ends dans chaque cluster K = 2 (28 % au global). Légère tendance week-end dans « soirée prolongée » (41 %, mais sur 7 jours seulement).
+  - LEXIQUE : 5 notions (interprétation des clusters, `inverse_transform`, variable externe, `crosstab`, consommation de fond).
+- **Décisions :** pas encore de choix final. K = 3 est interprétable, mais sa silhouette reste plus basse (0,21 contre 0,26).
+- **Blocages / questions :** au premier essai, le script d'insertion des cellules avait cassé `"
+"` et `	imes`. C'est corrigé et le notebook a été réexécuté de bout en bout sans erreur.
+- **Prochaine étape :** étape 6, Davies–Bouldin pour K = 2 à 8 ; puis étape 7, stabilité (plusieurs `random_state`, sous-échantillons).
+
+## 2026-11-27 — Fares — café 2 (point d'avancement, ROADMAP)
+- **Fait :** ROADMAP mise à jour : le café 2, prévu les 29-30/11, a eu lieu le **27/11**. Ses sous-tâches sont détaillées : fusion ✅, début K-Means ✅, tuning des 5 modèles ⏳.
+- **Décisions :** les dates de la ROADMAP sont **indicatives**. Seuls l'ordre des étapes et la deadline du 06/12 minuit comptent, on peut aller plus vite. La case « Café 2 » sera cochée quand les 5 modèles de Samir seront poussés.
+- **Blocages / questions :** côté Samir, rien de nouveau sur GitHub depuis `734cbad` (baselines) : le notebook 05 et le passage du notebook 03 sur `build_features` + `chrono_split` restent à faire.
+- **Prochaine étape :** notebook 04, étape 5 : interprétation des centres K = 2 / K = 3.
+
+## 2026-11-27 — Fares — café 2 (notebook 04 K-Means, étapes 1 à 4)
+- **Fait :**
+  - Git : la PR #1 `partie-a` → `main` a été fusionnée sur GitHub (`88345fd`). `git pull` sur `main`, puis `git merge main` dans `partie-a` (fast-forward, sans conflit).
+  - `notebooks/04_kmeans.ipynb`, exécuté de bout en bout :
+    1. notions : clustering, K-Means, centroïdes ;
+    2. profils journaliers : 136 jours complets × 24 heures (moyenne horaire de `Appliances`). Le 11/01 et le 27/05, incomplets, sont retirés. La cible t+1h n'est pas utilisée ;
+    3. StandardScaler par heure : l'écart-type entre les jours va d'environ 7 Wh (4 h) à environ 112 Wh (11 h). Sans normalisation, la journée écraserait la nuit ;
+    4. K de 2 à 8 (`n_init=10`, `random_state=42`) : pas de coude net ; silhouette 0,26 (K=2), 0,21 (K=3), environ 0,10 dès K=4. À partir de K=5, des groupes d'un seul jour apparaissent. Structure faible : K=2 n'« explique » que 16 % de l'inertie.
+  - LEXIQUE : 13 notions (non supervisé, clustering, K-Means, centroïde, `n_init`/`k-means++`, profil journalier, pivot, distance euclidienne, StandardScaler, inertie, coude, silhouette, structure faible).
+- **Décisions :** choix **provisoire K = 2**, avec K = 3 comme candidat. Scaler et K-Means sont ajustés sur les 136 jours, parce que l'analyse est exploratoire.
+- **Blocages / questions :** ⚠️ si le numéro de cluster devient une feature des modèles de Samir, il faudra ajuster le scaler et K-Means sur les jours du train uniquement (sinon fuite). À discuter avec Samir. Ablation possible : normaliser par ligne (forme de la journée plutôt que niveau).
+- **Prochaine étape :** départager K = 2 et K = 3 : interprétation des centres (semaine/week-end, jours chargés/calmes), Davies–Bouldin, stabilité (plusieurs `random_state` / sous-échantillons).
 
 ## 2026-11-27 (soir) — Samir — distance (tuning final + analyse des erreurs, branche `partie-b`)
 - **Fait :**

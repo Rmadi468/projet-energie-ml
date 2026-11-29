@@ -22,6 +22,10 @@ Planning et étapes : docs/ROADMAP.md. Historique et décisions : docs/JOURNAL.m
 - Split chronologique 70/15/15, jamais de shuffle ; tuning avec TimeSeriesSplit
 - Scaler ajusté sur le train uniquement, dans un Pipeline scikit-learn
 - K-Means sur profils journaliers (24 valeurs horaires/jour), sans utiliser la cible pour l'entraînement
+  → complété le 28/11 : on garde ce K-Means (profilage de la consommation, conforme au Sujet 2) ET on ajoute
+    dans le notebook 04 un 2ᵉ K-Means sur des variables journalières SANS `Appliances` (températures,
+    humidités, météo, `lights`), avec la même méthode (normalisation, coude/silhouette/Davies–Bouldin,
+    stabilité), puis on examine la consommation de chaque groupe (lecture fidèle du sujet, section III.3)
 - Métriques : MAE, RMSE, R² + temps d'entraînement/prédiction ; K-Means : inertie, silhouette,
   Davies–Bouldin, stabilité
 - random_state = 42 partout
