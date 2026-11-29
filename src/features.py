@@ -142,7 +142,7 @@ def build_features(df: pd.DataFrame, heure_legale: bool = False) -> pd.DataFrame
     return df
 
 
-# Capteurs d'ambiance (café 3, ablation 2 du notebook 06) : températures et humidités des pièces + météo.
+# Capteurs d'ambiance (café 3, ablation 2 du notebook 07) : températures et humidités des pièces + météo.
 # Les retirer ne change pas l'erreur (XGBoost) ou l'améliore (RandomForest) : ils n'apportent rien.
 CAPTEURS = (
     [f"T{i}" for i in range(1, 10)] + [f"RH_{i}" for i in range(1, 10)]
