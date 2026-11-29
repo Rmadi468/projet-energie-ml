@@ -1,6 +1,19 @@
 # Journal de bord
 <!-- Une entrée par session, la plus récente en haut -->
 
+## 2026-11-29 — Samir — café 3 (ÉVALUATION FINALE sur le test, résultats gelés, branche `partie-b`)
+- **Fait :**
+  - Nouveau `notebooks/10_evaluation_finale.ipynb`, le **seul** qui lit le test. Configuration gelée (heure légale, 11 colonnes, `best_params.json`), 5 modèles et 2 baselines **réentraînés sur train + validation** (16 640 lignes, purge de 6 lignes avant le test gardée), évalués **une seule fois** sur le test (2 939 lignes, 07/05 → 27/05).
+  - **Test à blanc d'abord** : le même code, avec la validation à la place du test et le train seul pour apprendre. Il retrouve exactement les 7 scores du notebook 08 ; aucun bug, et le test n'a été lu qu'une fois.
+  - **Verrou** : empreinte de `config_retenue.json` + `best_params.json` (`3b3d0f4a692ae096`) vérifiée au début du notebook ; le notebook s'arrête si la configuration change.
+  - `results/test_final.csv`, figure `19_test_final.png` (RMSE et R², validation contre test). README : notebook 10 et tableau des résultats finaux. CLAUDE.md : décision 11 (résultats gelés). ROADMAP : café 3 coché. LEXIQUE : 5 notions.
+- **Résultats (test) :** **XGBoost (modèle final) MAE 39,0 · RMSE 76,64 · R² 0,290** ; RandomForest 39,7 · 76,59 · 0,291 (égalité) ; KNN 37,7 · 78,08 · 0,263 ; DecisionTree 42,9 · 80,32 · 0,220 ; SVR 33,8 · 82,54 · 0,177 ; baseline moyenne par heure (heure légale) 46,1 · 83,92 · 0,149 ; persistance 46,4 · 101,81 · −0,252.
+  - Le modèle final bat la meilleure baseline de **8,7 % en RMSE** et **15 % en MAE**.
+  - **Les scores tiennent** : les 5 modèles font même un peu mieux sur le test que sur la validation (XGBoost 78,45 → 76,64), avec le même classement. Le test ressemble à la validation (médiane 60 Wh, un peu plus de pics : 8,4 % contre 7,5 %).
+- **Décisions :** décision 11, **résultats gelés**. Le modèle final reste XGBoost (choisi avant le test), même si RandomForest est devant de 0,05 Wh : on ne rechoisit pas sur le test.
+- **Blocages / questions :** aucun.
+- **Prochaine étape :** rédaction de l'article et des slides (chiffres du README), puis café 4 : test de reproduction sur le PC de Fares (`pip install -r requirements.txt`, puis tout relancer ; tolérance de 1 %).
+
 ## 2026-11-29 — Fares — café 3 (notebook 06 finalisé, notebook 09, branche `partie-a`)
 - **Fait :**
   - **Notebook 06** : il reste volontairement l'analyse du modèle de **référence** (XGBoost du 03, 35 colonnes, ligne `XGBoost (final)`). Le modèle est fixé à la main, sans choix automatique. Une cellule en tête explique son rôle dans la démarche. Les étapes « par heure » et « semaine par semaine » sont abandonnées, avec un renvoi au notebook 08 qui les fait déjà. Lecture et conclusion écrites.

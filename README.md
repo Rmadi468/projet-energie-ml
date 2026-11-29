@@ -27,10 +27,33 @@ Les numéros suivent l'ordre de notre travail : chaque notebook répond à une q
 7. `07_ablations.ipynb` (B) — **Les hypothèses tiennent-elles ?** `log1p`, sans capteurs, sélection, heure légale → configuration retenue (heure légale, 11 colonnes).
 8. `08_analyse_erreurs_final.ipynb` (B) — **Quel modèle final, et a-t-il progressé ?** XGBoost choisi par validation croisée (`results/config_retenue.json`), RMSE 78,45 ; gain surtout le soir.
 9. `09_kmeans_modele_final.ipynb` (A) — **Le modèle final fait-il mieux sur les jours chargés ?** Un peu mieux partout, mais l'écart ne se réduit pas : la difficulté des jours chargés (usages en journée) reste entière.
+10. `10_evaluation_finale.ipynb` (B) — **Les scores tiennent-ils sur des données jamais vues ?** Évaluation unique sur le test, modèles réentraînés sur train + validation : oui, et le classement ne change pas.
 
-Tous les notebooks travaillent sur la **validation** ; le test reste scellé jusqu'au gel des résultats.
+Les notebooks 01 à 09 travaillent sur la **validation** ; le test n'est lu qu'**une seule fois**, dans le notebook 10, après le gel des résultats.
 Fonctions communes dans `src/` (`modele_final.py` pour le modèle final, `erreurs_jours.py` pour les analyses par type de journée des notebooks 06 et 09).
 
-Les figures finales sont enregistrées dans `results/figures/`.
+## Résultats finaux (test, évaluation unique)
+Prévision de `Appliances` à t+1h. Configuration gelée : heure légale, 11 colonnes (historique de conso, calendrier,
+`lights`, `rv1`), réglages choisis par `TimeSeriesSplit` sur le train. Apprentissage sur train + validation
+(16 640 lignes, 12/01 → 07/05/2016), test sur 2 939 lignes (07/05 → 27/05/2016). Détail : `results/test_final.csv`.
+
+| Modèle | MAE (Wh) | RMSE (Wh) | R² | Entraînement (s) | Prédiction (s) |
+|---|---|---|---|---|---|
+| **XGBoost ★ modèle final** | **39,0** | **76,6** | **0,290** | 1,95 | 0,005 |
+| RandomForest | 39,7 | 76,6 | 0,291 | 0,31 | 0,03 |
+| KNN | 37,7 | 78,1 | 0,263 | 0,04 | 0,60 |
+| DecisionTree | 42,9 | 80,3 | 0,220 | 0,04 | 0,001 |
+| SVR | 33,8 | 82,5 | 0,177 | 3,34 | 1,01 |
+| *Baseline : moyenne par heure (heure légale)* | *46,1* | *83,9* | *0,149* | — | — |
+| *Baseline : persistance* | *46,4* | *101,8* | *−0,252* | — | — |
+
+- Le modèle final (choisi **avant** le test, par validation croisée) bat la meilleure baseline de **8,7 % en RMSE** et
+  **15 % en MAE**. RandomForest est à égalité (0,05 Wh d'écart).
+- Les scores de validation se confirment sur le test (RMSE validation 78,45 → test 76,64 pour XGBoost) ; même classement.
+- Limite : R² ≈ 0,29. L'essentiel de l'erreur vient de **pics soudains** (décisions humaines) que rien n'annonce 1 h avant.
+- Réponse à la question de recherche (notebook 07) : c'est l'**historique de consommation** (avec l'heure) qui compte,
+  pas les capteurs de température, d'humidité ou de météo.
+
+Les figures sont enregistrées dans `results/figures/` (comparaison finale : `19_test_final.png`).
 
 Démo : `streamlit run app/app.py`
