@@ -50,6 +50,11 @@ Planning et étapes : docs/ROADMAP.md. Historique et décisions : docs/JOURNAL.m
 8. `rv1` et `rv2` étant strictement identiques, on garde uniquement `rv1` (témoin de bruit) ;
    `rv2` est retirée dans `build_features` (35 features)
 
+### Décisions du Café 3
+9. Reproductibilité : XGBoost utilise un nombre de threads **fixe**, `XGB_N_JOBS = 1` (`src/config.py`),
+   jamais `n_jobs=-1` (le résultat dépendait du nombre de cœurs). Les `assert` qui comparent des métriques
+   utilisent `np.isclose(..., rtol=1e-3)`, jamais une égalité exacte
+
 ## Mode apprentissage (IMPORTANT)
 Nous sommes débutants en ML et voulons apprendre, pas juste livrer.
 1. Avant d'implémenter une notion ML, l'expliquer simplement (analogie + pourquoi on en a besoin ici).
