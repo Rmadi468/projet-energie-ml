@@ -19,18 +19,15 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 # Imports après la modification du chemin (noqa : on accepte cet ordre volontaire)
-import json  # noqa: E402
-
-from xgboost import XGBRegressor  # noqa: E402
-
 from scipy.stats import mannwhitneyu  # noqa: E402
 
 from src.baselines import HourlyMeanBaseline, PersistenceBaseline  # noqa: E402
 from src.clustering import contexte_journalier, kmeans_jours, profils_journaliers  # noqa: E402
-from src.config import HORIZON_DUREE, RANDOM_STATE, XGB_N_JOBS  # noqa: E402
+from src.config import HORIZON_DUREE, XGB_N_JOBS  # noqa: E402
 from src.data import load_data  # noqa: E402
 from src.evaluate import compute_metrics  # noqa: E402
-from src.features import TARGET, build_features, feature_columns  # noqa: E402
+from src.features import TARGET  # noqa: E402
+from src.modele_final import charger_config, donnees_config, modele_retenu  # noqa: E402
 from src.split import chrono_split  # noqa: E402
 
 st.set_page_config(page_title="Prévision de la consommation", page_icon="⚡", layout="wide")
@@ -44,25 +41,24 @@ def charger_donnees() -> pd.DataFrame:
 
 @st.cache_resource
 def preparer_prevision() -> dict:
-    """Entraîne XGBoost (réglages finaux de Samir) et les baselines, UNE seule fois.
+    """Entraîne le modèle final (décision 10) et les baselines, UNE seule fois.
 
-    Même recette que le notebook 05 : fit sur le TRAIN uniquement, prédictions sur la
-    VALIDATION. Le test reste scellé jusqu'au gel des résultats (café 3).
+    Le modèle n'est PAS recopié ici : il est relu dans results/config_retenue.json et construit
+    par src/modele_final.py, exactement comme dans le notebook 08 (une seule source de vérité).
+    Fit sur le TRAIN uniquement, prédictions sur la VALIDATION. Le test reste scellé.
     """
-    df_f = build_features(load_data())
-    train, val, _test = chrono_split(df_f)  # _test : on n'y touche pas
-    X_cols = feature_columns(df_f)
+    config = charger_config()                 # heure légale, sans capteurs, XGBoost + réglages
+    df_f, X_cols = donnees_config(config)     # features + les 11 colonnes retenues
+    train, val, _test = chrono_split(df_f)    # _test : on n'y touche pas
 
-    # Réglages choisis par TimeSeriesSplit sur le train (notebook 03), relus dans le fichier
-    params = json.loads((ROOT / "results" / "best_params.json").read_text(encoding="utf-8"))
-    # n_jobs = XGB_N_JOBS (décision 9, café 3) : nombre de threads fixe -> même résultat sur tout PC
-    modele = XGBRegressor(random_state=RANDOM_STATE, n_jobs=XGB_N_JOBS, subsample=0.8,
-                          colsample_bytree=0.8, **params["XGBoost"])
+    modele = modele_retenu(config)            # pas encore entraîné (XGB_N_JOBS fixe, décision 9)
     modele.fit(train[X_cols], train[TARGET])  # TRAIN uniquement
 
-    # Baselines apprises sur le train elles aussi
+    # Baselines apprises sur le train elles aussi. Moyenne par heure en heure légale,
+    # comme le modèle : sinon la comparaison serait injuste.
     base_cols = ["date", "Appliances"]
-    moyenne_h = HourlyMeanBaseline().fit(train[base_cols], train[TARGET])
+    moyenne_h = HourlyMeanBaseline(heure_legale=config["heure_legale"]).fit(
+        train[base_cols], train[TARGET])
     persistance = PersistenceBaseline().fit(train[base_cols], train[TARGET])
 
     # Une ligne par instant t de la validation, avec l'instant prédit (t + 1 h)
@@ -79,9 +75,9 @@ def preparer_prevision() -> dict:
     # Contrôle de reproductibilité : on doit retrouver le RMSE de results/metrics.csv
     rmse_demo = compute_metrics(resultats["reel"], resultats["xgboost"])["RMSE"]
     metriques = pd.read_csv(ROOT / "results" / "metrics.csv").set_index(["model", "split"])
-    rmse_attendu = metriques.loc[("XGBoost (final)", "validation"), "RMSE"]
+    rmse_attendu = metriques.loc[(f"{config['modele']} (config. retenue)", "validation"), "RMSE"]
     return {"resultats": resultats, "rmse_demo": rmse_demo, "rmse_attendu": rmse_attendu,
-            "params": params["XGBoost"]}
+            "config": config, "X_cols": X_cols}
 
 
 @st.cache_data
@@ -264,17 +260,18 @@ elif page == "Prévision t+1h":
     st.write(
         "**Scénario :** on se place à un instant *t* et on demande au modèle la consommation "
         "**une heure plus tard**. Le modèle ne voit que ce qui est connu à *t* : la consommation "
-        "récente, les capteurs et l'heure qu'il sera à *t* + 1 h."
+        "récente, l'éclairage et l'heure (légale) qu'il sera à *t* + 1 h. Les 24 capteurs de "
+        "température et d'humidité ont été retirés : ils n'aidaient pas (ablations, notebook 07)."
     )
 
     with st.spinner("Entraînement du modèle (une seule fois)…"):
         prev = preparer_prevision()
     res = prev["resultats"]
 
-    # Garde-fou : la démo doit reproduire le notebook 03, à 1 % près. Même avec XGB_N_JOBS fixe,
-    # XGBoost varie un peu d'un PC à l'autre (version non fixée dans requirements.txt, processeur).
+    # Garde-fou : la démo doit reproduire le notebook 08 à 1 % près (décision 9 : rtol=1e-2,
+    # versions fixées dans requirements.txt ; il reste un petit écart possible selon le processeur).
     if not np.isclose(prev["rmse_demo"], prev["rmse_attendu"], rtol=1e-2):
-        st.error(f"Le modèle de la démo ne reproduit pas le notebook 03 "
+        st.error(f"Le modèle de la démo ne reproduit pas le notebook 08 "
                  f"(RMSE {prev['rmse_demo']:.2f} au lieu de {prev['rmse_attendu']:.2f}).")
 
     st.caption(
@@ -315,7 +312,8 @@ elif page == "Prévision t+1h":
     )
     st.caption("Chaque point = la prévision faite 1 h avant. Le modèle suit le rythme de la journée, "
                "mais ne sait pas anticiper les pics soudains : ils dépendent d'un usage qu'aucune "
-               "variable n'annonce (notebook 05).")
+               "variable n'annonce (notebook 08). Son apport sur la baseline se voit surtout de 8 h "
+               "à 17 h ; le soir, la moyenne par heure fait presque aussi bien.")
 
     # --- Bilan sur toute la validation ----------------------------------------
     with st.expander("Bilan sur toute la période de validation"):
@@ -325,6 +323,10 @@ elif page == "Prévision t+1h":
                              ("Persistance", "persistance")]
         }).T[["MAE", "RMSE", "R2"]]
         st.dataframe(bilan.style.format("{:.2f}"))
-        st.caption(f"Réglages XGBoost (notebook 03, TimeSeriesSplit sur le train) : {prev['params']}. "
+        cfg = prev["config"]
+        st.caption(f"Modèle final (results/config_retenue.json) : {cfg['modele']}, choisi par "
+                   f"{cfg['choisi_par']}. Réglages : {cfg['params']}. "
+                   f"{len(prev['X_cols'])} colonnes : {', '.join(prev['X_cols'])}. "
                    f"RMSE de la démo : {prev['rmse_demo']:.2f} ; results/metrics.csv : "
-                   f"{prev['rmse_attendu']:.2f} (XGBoost à nombre de threads fixe, XGB_N_JOBS = {XGB_N_JOBS} ; petit écart possible selon la version de XGBoost).")
+                   f"{prev['rmse_attendu']:.2f} (XGB_N_JOBS = {XGB_N_JOBS}).")
+        st.caption("La moyenne par heure est elle aussi calculée en heure légale, comme le modèle.")

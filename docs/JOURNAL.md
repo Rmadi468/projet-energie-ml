@@ -1,6 +1,16 @@
 # Journal de bord
 <!-- Une entrée par session, la plus récente en haut -->
 
+## 2026-11-29 — Fares — café 3 (démo branchée sur le modèle final, branche `partie-a`)
+- **Fait :**
+  - `partie-a` remise à jour sur `main` (PR #8 de Samir, avance rapide sans conflit).
+  - `app/app.py`, page « Prévision t+1h » : le modèle n'est plus recopié à la main. Il est construit avec `charger_config()`, `donnees_config()` et `modele_retenu()` (`src/modele_final.py`), donc heure légale, 11 colonnes, XGBoost et réglages de `config_retenue.json`. La baseline « moyenne par heure » passe en heure légale (`HourlyMeanBaseline(heure_legale=True)`) pour une comparaison juste.
+  - Garde-fou à 1 % comparé à la ligne « XGBoost (config. retenue) » de `metrics.csv` ; textes de la page mis à jour (capteurs retirés, notebook 08, apport surtout de 8 h à 17 h).
+  - Vérifié en mode headless (`streamlit.testing`) : aucune exception. Validation : XGBoost MAE 40,84 / RMSE **78,45** / R² 0,242, soit exactement `metrics.csv` ; moyenne par heure 46,43 / **82,46** / 0,163, également identique.
+- **Décisions :** aucune nouvelle ; application de la décision 10 dans la démo.
+- **Blocages / questions :** aucun.
+- **Prochaine étape :** geler les résultats, puis une seule évaluation sur le test (avec Samir) ; préparer la soutenance.
+
 ## 2026-11-29 — Samir — café 3 (modèle final : choix, configuration, analyse des erreurs, branche `partie-b`)
 - **Fait :**
   - **Choix par validation croisée** (TimeSeriesSplit 5 plis, `gap = 6`, réglages de `best_params.json`), 5 modèles, configuration retenue (heure légale + 11 colonnes) : XGBoost 89,19 ± 5,6 ; RandomForest 89,37 ; KNN 91,77 ; DecisionTree 94,73 ; SVR 96,06. Sur la validation, RandomForest est devant (78,01 contre 78,45) : c'est une **égalité**. On applique la règle du café 2 : **modèle final = XGBoost** (choix de Samir). KNN fait un bond sans les capteurs (validation 83,70 → 80,21).
