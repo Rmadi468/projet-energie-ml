@@ -1,6 +1,19 @@
 # Journal de bord
 <!-- Une entrée par session, la plus récente en haut -->
 
+## 2026-11-29 — Samir — café 3 (modèle final : choix, configuration, analyse des erreurs, branche `partie-b`)
+- **Fait :**
+  - **Choix par validation croisée** (TimeSeriesSplit 5 plis, `gap = 6`, réglages de `best_params.json`), 5 modèles, configuration retenue (heure légale + 11 colonnes) : XGBoost 89,19 ± 5,6 ; RandomForest 89,37 ; KNN 91,77 ; DecisionTree 94,73 ; SVR 96,06. Sur la validation, RandomForest est devant (78,01 contre 78,45) : c'est une **égalité**. On applique la règle du café 2 : **modèle final = XGBoost** (choix de Samir). KNN fait un bond sans les capteurs (validation 83,70 → 80,21).
+  - `src/modele_final.py` : `nouveau_modele(nom, params)`, `charger_config()`, `donnees_config(config)`, `modele_retenu(config)`. `results/config_retenue.json` est écrit par le notebook 08 : c'est le **seul** endroit qui décrit le modèle final.
+  - Nouveau `notebooks/08_analyse_erreurs_final.ipynb` (validation uniquement), même plan que le notebook 05 avec la comparaison à l'ancien XGBoost à 35 colonnes. Figures 13 à 16.
+  - `metrics.csv` : 6 lignes **ajoutées** (« … (config. retenue) » et « Moyenne par heure (heure légale) ») ; aucune ancienne ligne modifiée (vérifié).
+- **Résultats (validation) :** XGBoost (config. retenue) MAE 40,8 / RMSE 78,45 / R² 0,242. Ancien modèle : 42,6 / 80,35 / 0,205. Baseline en heure légale : 46,4 / 82,46 / 0,163.
+  - Gain surtout **le soir** (20 h : 55,8 → 34,7) grâce à l'heure légale. Les **pics** ne progressent pas : 78 % de l'erreur au carré, et les 10 pires erreurs sont les mêmes.
+  - **Le soir, la baseline corrigée fait aussi bien ou mieux** (20 h : 29,6 contre 34,7). L'apport du modèle se fait **de 8 h à 17 h** (jusqu'à −34 % à 11 h) et en semaine. Il bat l'ancien modèle 19 jours sur 22, et la baseline 16 jours sur 22. `rv1` : importance 0.
+- **Décisions :** décision 10 (CLAUDE.md) : configuration retenue + XGBoost choisi par CV.
+- **Blocages / questions :** pour Fares, la démo peut construire le modèle avec `charger_config()`, `donnees_config()` et `modele_retenu()` (`src/modele_final.py`), puis comparer à `HourlyMeanBaseline(heure_legale=True)` et contrôler à 1 % contre la ligne « XGBoost (config. retenue) » de `metrics.csv`.
+- **Prochaine étape :** démo (Fares) ; geler les résultats ; une seule évaluation sur le test.
+
 ## 2026-11-29 — Samir — café 3 (renumérotation, fusion de main, versions fixées, branche `partie-b`)
 - **Fait :**
   - Renumérotation pour éviter un doublon avec Fares (`06_analyses.ipynb` et figure 11 déjà sur `main`) : `06_ablations.ipynb` → `07_ablations.ipynb`, `11_ablations.png` → `12_ablations.png`, références mises à jour.

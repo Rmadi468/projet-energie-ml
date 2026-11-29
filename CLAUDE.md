@@ -55,6 +55,9 @@ Planning et étapes : docs/ROADMAP.md. Historique et décisions : docs/JOURNAL.m
    jamais `n_jobs=-1` (le résultat dépendait du nombre de cœurs). Les `assert` qui comparent des métriques
    utilisent `np.isclose(..., rtol=1e-2)` (1 %), jamais une égalité exacte ; versions des bibliothèques
    fixées dans `requirements.txt` (modifié au café 3 : la tolérance était de 0,1 %, trop stricte d'un PC à l'autre)
+10. Configuration retenue (ablations, notebook 07) : heure légale + sans les 24 capteurs (11 colonnes). Modèle final
+   choisi par validation croisée sur le train (règle du café 2) : **XGBoost** (RandomForest quasi ex aequo). Décrite une
+   seule fois dans `results/config_retenue.json`, construite par `src/modele_final.py` (notebook 08 et démo)
 
 ## Mode apprentissage (IMPORTANT)
 Nous sommes débutants en ML et voulons apprendre, pas juste livrer.

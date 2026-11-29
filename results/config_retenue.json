@@ -1,0 +1,27 @@
+{
+  "heure_legale": true,
+  "sans_capteurs": true,
+  "modele": "XGBoost",
+  "params": {
+    "learning_rate": 0.03,
+    "max_depth": 2,
+    "min_child_weight": 10,
+    "n_estimators": 100
+  },
+  "choisi_par": "plus petite RMSE de validation croisée (TimeSeriesSplit 5 plis, gap 6) sur le train",
+  "rmse_cv": 89.193,
+  "colonnes": [
+    "Appliances",
+    "lights",
+    "rv1",
+    "lag_1h",
+    "lag_24h",
+    "rolling_1h",
+    "hour",
+    "day_of_week",
+    "is_weekend",
+    "hour_sin",
+    "hour_cos"
+  ],
+  "source": "notebooks 07 (ablations) et 08 (choix du modèle), café 3"
+}
