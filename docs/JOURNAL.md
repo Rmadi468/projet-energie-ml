@@ -1,6 +1,16 @@
 # Journal de bord
 <!-- Une entrée par session, la plus récente en haut -->
 
+## 2026-11-29 — Fares — démo : page « Résultats finaux (test) » (branche `partie-a`)
+- **Fait :**
+  - Synchronisation avec le travail de Samir : `partie-a` et `main` mises à jour sur `origin/main` (PR #10, notebook 10). Branche distante `cafe3-heure-legale` supprimée (déjà entièrement fusionnée dans `main`).
+  - Démo (`app/app.py`) : nouvelle **page 4 « Résultats finaux (test) »**. Elle **recopie** `results/test_final.csv` sans relire le test ni rien recalculer : chiffres clés de XGBoost (MAE 39,0 · RMSE 76,64 · R² 0,290), gain sur la meilleure baseline (−15 % en MAE, −8,7 % en RMSE), tableau des 7 modèles trié par RMSE avec les temps, barres du RMSE, figure `19_test_final.png`, empreinte `3b3d0f4a692ae096`, encadré expliquant pourquoi on garde XGBoost malgré l'égalité avec RandomForest.
+  - Page Prévision : légende corrigée (le test n'est plus « scellé » ; renvoi vers la page 4). Le scénario reste joué sur la validation avec le modèle appris sur le train seul (notebook 08).
+  - Les 4 pages testées sans navigateur (`streamlit.testing`) : aucune exception, aucune erreur.
+- **Décisions :** la démo n'évalue jamais le test elle-même ; `results/test_final.csv` est la seule source des scores finaux (pas de deuxième lecture du test).
+- **Blocages / questions :** aucun. Astuce : avec `!` (bash), écrire `.venv/Scripts/streamlit run app/app.py` avec des `/`.
+- **Prochaine étape :** rédaction de mes sections de l'article (EDA, preprocessing, K-Means A et B, notebook 09) ; test de reproduction sur mon PC avant le café 4.
+
 ## 2026-11-29 — Samir — café 3 (ÉVALUATION FINALE sur le test, résultats gelés, branche `partie-b`)
 - **Fait :**
   - Nouveau `notebooks/10_evaluation_finale.ipynb`, le **seul** qui lit le test. Configuration gelée (heure légale, 11 colonnes, `best_params.json`), 5 modèles et 2 baselines **réentraînés sur train + validation** (16 640 lignes, purge de 6 lignes avant le test gardée), évalués **une seule fois** sur le test (2 939 lignes, 07/05 → 27/05).

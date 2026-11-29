@@ -115,7 +115,7 @@ def preparer_profils() -> dict:
 # --------------------------------------------------------------------------
 # Navigation : une page = un bloc if/elif plus bas
 # --------------------------------------------------------------------------
-PAGES = ["Données", "Profils de journées (K-Means)", "Prévision t+1h"]
+PAGES = ["Données", "Profils de journées (K-Means)", "Prévision t+1h", "Résultats finaux (test)"]
 page = st.sidebar.radio("Navigation", PAGES)
 st.sidebar.caption("Projet IDS4 — Sujet 2 · dataset UCI Appliances Energy Prediction")
 
@@ -276,7 +276,8 @@ elif page == "Prévision t+1h":
 
     st.caption(
         "Période jouable : la **validation** (16/04 → 07/05/2016), que le modèle n'a pas vue à "
-        "l'entraînement. Le test reste scellé jusqu'au gel des résultats."
+        "l'entraînement (appris sur le train seul, comme au notebook 08). Les scores sur le test, "
+        "lus une seule fois au notebook 10, sont sur la page « Résultats finaux (test) »."
     )
 
     # --- Choix de l'instant t ---------------------------------------------
@@ -330,3 +331,60 @@ elif page == "Prévision t+1h":
                    f"RMSE de la démo : {prev['rmse_demo']:.2f} ; results/metrics.csv : "
                    f"{prev['rmse_attendu']:.2f} (XGB_N_JOBS = {XGB_N_JOBS}).")
         st.caption("La moyenne par heure est elle aussi calculée en heure légale, comme le modèle.")
+
+
+# --------------------------------------------------------------------------
+# Page 4 : résultats finaux sur le test (décision 11, résultats gelés)
+# --------------------------------------------------------------------------
+elif page == "Résultats finaux (test)":
+    st.title("Résultats finaux sur le test")
+    st.write(
+        "Le **test** (07/05 → 27/05/2016) a été lu **une seule fois**, au notebook 10, après avoir "
+        "figé la configuration. Chaque modèle a été réentraîné sur **train + validation**. "
+        "Cette page **recopie** `results/test_final.csv` : elle ne relit pas le test et ne "
+        "recalcule rien."
+    )
+
+    # Lecture du procès-verbal du notebook 10 (aucun calcul sur le test ici)
+    finaux = pd.read_csv(ROOT / "results" / "test_final.csv")
+    final = finaux[finaux["modele_final"]].iloc[0]                       # la ligne XGBoost
+    baselines = finaux[finaux["model"].str.startswith(("Persistance", "Moyenne"))]
+    meilleure_base = baselines.loc[baselines["RMSE"].idxmin()]            # la plus dure à battre
+
+    # Chiffres clés du modèle final et gain sur la meilleure baseline
+    gain_rmse = 1 - final["RMSE"] / meilleure_base["RMSE"]
+    gain_mae = 1 - final["MAE"] / meilleure_base["MAE"]
+    c1, c2, c3 = st.columns(3)
+    c1.metric(f"{final['model']} : MAE", f"{final['MAE']:.1f} Wh",
+              delta=f"{-gain_mae:+.0%} vs baseline", delta_color="inverse")
+    c2.metric(f"{final['model']} : RMSE", f"{final['RMSE']:.2f} Wh",
+              delta=f"{-gain_rmse:+.1%} vs baseline", delta_color="inverse")
+    c3.metric(f"{final['model']} : R²", f"{final['R2']:.3f}")
+    st.caption(f"Baseline de référence : « {meilleure_base['model']} » "
+               f"(RMSE {meilleure_base['RMSE']:.2f} Wh). {len(finaux)} modèles comparés, "
+               f"{int(final['n_eval'])} instants de test, empreinte de la configuration "
+               f"`{final['empreinte_config']}`.")
+
+    # Tableau complet, trié du meilleur au moins bon RMSE
+    tableau = (finaux.set_index("model")[["MAE", "RMSE", "R2", "train_time_s", "predict_time_s"]]
+               .sort_values("RMSE")
+               .rename(columns={"train_time_s": "entraînement (s)", "predict_time_s": "prédiction (s)"}))
+    tableau.index = [f"{m} ★ modèle final" if m == final["model"] else m for m in tableau.index]
+    st.dataframe(tableau.style.format({"MAE": "{:.1f}", "RMSE": "{:.2f}", "R2": "{:.3f}",
+                                       "entraînement (s)": "{:.3f}", "prédiction (s)": "{:.4f}"}))
+
+    st.subheader("RMSE sur le test (plus bas = mieux)")
+    st.bar_chart(tableau["RMSE"], y_label="RMSE (Wh)", horizontal=True)
+
+    # Validation contre test : les scores tiennent-ils hors de l'échantillon de réglage ?
+    figure = ROOT / "results" / "figures" / "19_test_final.png"
+    if figure.exists():
+        st.subheader("Validation contre test")
+        st.image(str(figure))
+    st.info(
+        "**Les scores tiennent** : les 5 modèles font même un peu mieux sur le test que sur la "
+        "validation, avec le même classement. RandomForest est à égalité (0,05 Wh de RMSE en "
+        "moins) mais le modèle final reste XGBoost : il a été choisi **avant** de lire le test, "
+        "par validation croisée sur le train. Le rechoisir maintenant, ce serait utiliser le test "
+        "pour régler le modèle (fuite)."
+    )
