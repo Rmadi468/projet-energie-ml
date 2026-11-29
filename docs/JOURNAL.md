@@ -1,6 +1,18 @@
 # Journal de bord
 <!-- Une entrée par session, la plus récente en haut -->
 
+## 2026-11-29 — Fares — café 3 (notebook 06 finalisé, notebook 09, branche `partie-a`)
+- **Fait :**
+  - **Notebook 06** : il reste volontairement l'analyse du modèle de **référence** (XGBoost du 03, 35 colonnes, ligne `XGBoost (final)`). Le modèle est fixé à la main, sans choix automatique. Une cellule en tête explique son rôle dans la démarche. Les étapes « par heure » et « semaine par semaine » sont abandonnées, avec un renvoi au notebook 08 qui les fait déjà. Lecture et conclusion écrites.
+  - **`src/erreurs_jours.py`** : les fonctions de l'étape 1 (`tableau_analyse`, `types_de_jours`, `erreurs_par_type`, `rmse_par_jour`, `figure_erreur_par_type`). Le 06 donne des tableaux **identiques** avant et après le déplacement (vérifié dans le même environnement).
+  - Avec xgboost 3.2.0 (versions fixées), le 06 reproduit exactement `metrics.csv` (MAE 42,58 / RMSE 80,35). Les chiffres de sa lecture ont été mis à jour (avant, avec xgboost 3.4.1 : 139 / 66 / +22 ; maintenant : 138 / 66 / +21). Les conclusions sont inchangées.
+  - **Nouveau notebook 09** (`09_kmeans_modele_final.ipynb`) : même analyse sur le modèle final (`src/modele_final.py`), côte à côte avec la référence, sur les mêmes jours et avec les mêmes étiquettes. Figures 17 et 18.
+  - README : fil des 9 notebooks ; LEXIQUE : analyse par sous-groupe, modèle de référence / modèle final.
+- **Résultats (validation, 17 jours ordinaires et 3 jours chargés) :** le modèle final fait un peu mieux partout. RMSE 66,0 → 63,9 sur les jours ordinaires, 138,2 → 136,3 sur les jours chargés. Mais **l'écart ne se réduit pas** (rapport chargé / ordinaire 2,09 → 2,13). Le gain vient du **soir** (−6 à −9 %, heure légale). De 8 h à 17 h, les jours chargés restent à ≈ 195 Wh avec les deux modèles. Le biais sur les jours chargés passe de +21 à +24 Wh, et en MAE le modèle final y fait un peu moins bien que sa baseline en heure légale (77,8 contre 76,7).
+- **Décisions (Fares) :** les numéros des notebooks suivent l'ordre de la démarche. Le 06 analyse la référence, le 09 le modèle final.
+- **Blocages / questions :** aucun.
+- **Prochaine étape :** PR `partie-a` → `main` ; geler les résultats avec Samir, puis une seule évaluation sur le test ; préparer l'article et la soutenance (message clé : l'amélioration globale ne touche pas les journées les plus coûteuses).
+
 ## 2026-11-29 — Fares — café 3 (démo branchée sur le modèle final, branche `partie-a`)
 - **Fait :**
   - `partie-a` remise à jour sur `main` (PR #8 de Samir, avance rapide sans conflit).

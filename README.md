@@ -15,12 +15,21 @@ pip install -r requirements.txt
 Les données sont téléchargées automatiquement au premier appel de `src.data.load_data()`
 et mises en cache dans `data/energydata_complete.csv` (non versionné).
 
-## Ordre d'exécution des notebooks
-1. `notebooks/01_eda.ipynb` — exploration des données (A)
-2. `notebooks/02_preprocessing.ipynb` — preprocessing et features (A)
-3. `notebooks/03_supervised.ipynb` — baselines (persistance, moyenne par heure) et pipeline d'évaluation (B)
-4. `notebooks/04_kmeans.ipynb` — clustering K-Means des profils journaliers (A)
-5. `notebooks/05_modeles.ipynb` — 5 modèles supervisés, comparaison, ablations (B)
+## Ordre d'exécution des notebooks (le fil de la démarche)
+Les numéros suivent l'ordre de notre travail : chaque notebook répond à une question posée par le précédent.
+
+1. `01_eda.ipynb` (A) — **À quoi ressemblent les données ?** La conso suit l'heure et son propre passé, avec des pics brutaux ; les capteurs y sont peu liés.
+2. `02_preprocessing.ipynb` (A) — **Comment en faire un problème d'apprentissage sans tricher ?** Features, cible t+1h, test anti-fuite, split chronologique 70/15/15 avec purge.
+3. `03_supervised.ipynb` (B) — **Quel modèle prévoit le mieux ?** 2 baselines, 5 modèles, réglages par TimeSeriesSplit. Modèle de **référence** : XGBoost (RMSE validation 80,35).
+4. `04_kmeans.ipynb` (A) — **Existe-t-il des types de journées ?** K-Means sur les profils de conso (jour ordinaire / jour chargé) et sur le contexte sans `Appliances` : la météo n'explique pas la conso.
+5. `05_analyse_erreurs.ipynb` (B) — **Où et pourquoi le modèle de référence se trompe-t-il ?** Heure, semaine, pics, importance des variables : des hypothèses d'amélioration.
+6. `06_analyses.ipynb` (A) — **Le modèle de référence se trompe-t-il plus sur les jours chargés ?** Oui, 2,1 fois plus, sans battre la baseline sur ces jours.
+7. `07_ablations.ipynb` (B) — **Les hypothèses tiennent-elles ?** `log1p`, sans capteurs, sélection, heure légale → configuration retenue (heure légale, 11 colonnes).
+8. `08_analyse_erreurs_final.ipynb` (B) — **Quel modèle final, et a-t-il progressé ?** XGBoost choisi par validation croisée (`results/config_retenue.json`), RMSE 78,45 ; gain surtout le soir.
+9. `09_kmeans_modele_final.ipynb` (A) — **Le modèle final fait-il mieux sur les jours chargés ?** Un peu mieux partout, mais l'écart ne se réduit pas : la difficulté des jours chargés (usages en journée) reste entière.
+
+Tous les notebooks travaillent sur la **validation** ; le test reste scellé jusqu'au gel des résultats.
+Fonctions communes dans `src/` (`modele_final.py` pour le modèle final, `erreurs_jours.py` pour les analyses par type de journée des notebooks 06 et 09).
 
 Les figures finales sont enregistrées dans `results/figures/`.
 
