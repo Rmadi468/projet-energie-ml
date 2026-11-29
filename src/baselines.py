@@ -13,6 +13,7 @@ import numpy as np
 import pandas as pd
 
 from src.config import HORIZON_DUREE  # t+1h, défini une seule fois dans src/config.py
+from src.features import heure_de     # même calcul de l'heure que les features
 
 
 class PersistenceBaseline:
@@ -35,14 +36,20 @@ class HourlyMeanBaseline:
     est connu à l'avance, ce n'est pas une fuite.
     ATTENTION fuite : la table des moyennes doit être apprise (fit) sur le
     train UNIQUEMENT, jamais sur la validation ou le test.
+
+    heure_legale (café 3, False par défaut) : True = heure légale (+1 h à partir
+    du 27/03/2016), la même que build_features(..., heure_legale=True). Si on
+    compare les modèles en heure légale, la baseline doit l'être aussi, sinon la
+    comparaison est injuste.
     """
 
-    def __init__(self, horizon: pd.Timedelta = HORIZON_DUREE):
+    def __init__(self, horizon: pd.Timedelta = HORIZON_DUREE, heure_legale: bool = False):
         self.horizon = horizon
+        self.heure_legale = heure_legale
 
     def _target_hour(self, X):
-        # Heure (0-23) de l'instant que l'on cherche à prédire.
-        return (pd.to_datetime(X["date"]) + self.horizon).dt.hour
+        # Heure (0-23) de l'instant que l'on cherche à prédire (même fonction que les features).
+        return heure_de(pd.to_datetime(X["date"]) + self.horizon, self.heure_legale)
 
     def fit(self, X, y):
         heures = self._target_hour(X).to_numpy()
