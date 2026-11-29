@@ -12,6 +12,17 @@
 - **Blocages / questions :** `day_of_week` et `is_weekend` restent à l'heure d'hiver : ça ne concerne que les instants prédits entre 23 h et minuit en été, ce qui est négligeable. `n_jobs` de XGBoost n'est pas encore fixé.
 - **Prochaine étape :** Samir relit et fusionne la PR, puis lance l'ablation heure légale ; ensuite on gèle les résultats et on évalue une seule fois sur le test.
 
+## 2026-11-29 — Samir — café 3 (reproductibilité de XGBoost, branche `partie-b`)
+- **Fait :**
+  - `src/config.py` : nouvelle constante `XGB_N_JOBS = 1`. Elle est utilisée par tous les XGBoost des notebooks 03 et 05 (défaut, grilles, réglé, final). RandomForest garde `n_jobs=-1`, car son résultat ne dépend pas du nombre de cœurs.
+  - Mesure sur le PC de Samir (16 cœurs), XGBoost final : RMSE 80,354 (1 thread), 80,289 (2), 80,201 (4), 80,263 (8), 80,372 (-1). Une valeur fixe donne toujours le même résultat. Chez Fares, avec 1 thread : 80,31, soit 0,05 % d'écart, sûrement dû au processeur ou à la version de XGBoost (non fixée dans `requirements.txt`).
+  - Notebook 05 : l'`assert` exact (`< 1e-6`) est remplacé par `np.isclose(..., rtol=1e-3)` sur la MAE et la RMSE. Pas sur le R² : proche de 0,2, une tolérance relative serait pour lui bien plus sévère.
+  - Notebooks 03 puis 05 réexécutés en entier, sans erreur ; l'`assert` passe. `best_params.json` est **identique** (les grilles utilisaient déjà 1 thread pour XGBoost). Seules changent les lignes XGBoost réglé (RMSE 82,5 → 83,2 ; R² 0,162 → 0,148) et final (MAE 42,4 → 42,6 ; RMSE 80,37 → 80,35 ; R² 0,205 inchangé). Le classement ne change pas. Chiffres des textes des notebooks 03 et 05 et du LEXIQUE mis à jour (pics : 76 % de l'erreur au carré, prédictions entre 54 et 250 Wh).
+  - CLAUDE.md : décision 9 ; LEXIQUE : nombre de threads fixe, tolérance relative, correction de « Parallélisation ».
+- **Décisions :** décision 9 (CLAUDE.md) : XGBoost avec `XGB_N_JOBS = 1`, et des `assert` de métriques avec `np.isclose(rtol=1e-3)`.
+- **Blocages / questions :** pour Fares : `app/app.py` (ligne 57) construit encore XGBoost avec `n_jobs=-1` ; à remplacer par `XGB_N_JOBS` (importé de `src/config.py`) pour retrouver exactement le modèle du notebook 05. Je n'ai pas touché à son fichier. À discuter : fixer les versions dans `requirements.txt`.
+- **Prochaine étape :** café 3 : ablations (sans capteurs, log1p, heure légale), puis résultats gelés et évaluation unique sur le test.
+
 ## 2026-11-28/29 — Samir — distance (relecture du projet, branche `partie-b`)
 - **Fait :** relecture guidée, sans modifier le code : `src/config.py`, `data.py`, `features.py`, `split.py`, `baselines.py`, `evaluate.py`, puis notebook 03 sections 1 à 7 (baselines, 5 modèles par défaut, train vs validation). Points clarifiés : le rôle de `fit` / `predict`, le fait que c'est `evaluate_model` qui entraîne tous les modèles (baselines comprises), et la relation entre `src/` (les outils) et les notebooks (qui les appellent).
 - **Piste pour le café 3 (remarquée par un ami) : le changement d'heure du 27/03/2016.** Les horodatages semblent rester à l'heure d'hiver : à partir du 27/03, tout le profil journalier recule d'une heure (pic du soir à 18 h avant, 17 h après ; pic du matin 11 h → 10 h). Le train mélange donc ~7 semaines « hiver » et ~3 semaines « été », ce qui brouille le pic, alors que validation et test sont entièrement « été ». Cohérent avec l'analyse des erreurs : presque aucun gain à 17-18 h.

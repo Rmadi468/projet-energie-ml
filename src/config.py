@@ -29,3 +29,12 @@ CHANGEMENT_HEURE_ETE = pd.Timestamp("2016-03-27 02:00")
 
 # Graine aléatoire unique du projet (reproductibilité)
 RANDOM_STATE = 42
+
+# Nombre de threads de XGBoost (décision café 3) : FIXE, jamais -1.
+# XGBoost additionne les gradients en parallèle ; l'ordre des additions dépend du nombre
+# de threads, et les arrondis changent légèrement le modèle (RMSE 80,20 à 80,37 selon n_jobs).
+# Avec n_jobs=-1, ce nombre = nombre de cœurs de la machine -> résultat différent sur chaque PC.
+# 1 thread = un ordre de calcul unique : le plus simple et le plus sûr, pour un coût négligeable
+# (~0,3 s pour le modèle final). La parallélisation se fait au niveau de GridSearchCV.
+# RandomForest n'est pas concerné : ses arbres sont indépendants, n_jobs ne change pas son résultat.
+XGB_N_JOBS = 1
