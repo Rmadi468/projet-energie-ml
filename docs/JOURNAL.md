@@ -21,6 +21,18 @@
 - **Blocages / questions :** à trancher avec Fares : (a) heure légale seule, ou heure légale + sans capteurs ; (b) faut-il refaire le réglage des hyperparamètres avec la configuration retenue, ou garder les réglages actuels (plus simple, pas de nouvelle recherche) ; (c) mettre à jour `app.py` en conséquence.
 - **Prochaine étape :** choisir la configuration finale avec Fares, la vérifier sur la validation, geler les résultats, puis évaluer **une seule fois** sur le test.
 
+## 2026-11-29 — Fares — café 3 (notebook 06 étape 1, mise en commun avant le gel, branche `partie-a`)
+- **Fait :**
+  - `notebooks/06_analyses.ipynb` (nouveau, Fares), **étape 1** : erreur du meilleur modèle selon le type de jour. Le modèle se choisit dans **une seule cellule** (`VERSION`, `MODELE = "auto"` = meilleur RMSE de validation, `HEURE_LEGALE`), avec les réglages de `best_params.json` : aujourd'hui XGBoost (final).
+    - K-Means principal (K = 2) **refait sur les jours du train seulement**, puis jours de la validation classés avec `predict`. Le test n'est jamais lu (le K-Means du notebook 04 avait été ajusté sur tous les jours, test compris).
+    - Résultat : les jours chargés (3 en validation) ont un RMSE de 139 Wh, contre 66 Wh pour les 17 jours ordinaires, et une MAE relative de 57 % contre 43 %. Le modèle sous-estime ces jours (biais +22 Wh) et n'y fait pas mieux que la baseline (MAE 81 Wh pour les deux). Figure `11_erreur_par_type_de_jour.png`.
+  - Fusion de `main` (PR #5 de Samir, `XGB_N_JOBS = 1`) dans `partie-a` ; conflit LEXIQUE résolu en gardant tout.
+  - `XGB_N_JOBS` utilisé aussi dans le notebook 06 et dans `app/app.py`. Démo testée avec AppTest : 3 pages, aucune exception.
+  - LEXIQUE : `predict` de K-Means, erreur relative, biais, étiquette de diagnostic.
+- **Décisions :** les analyses du notebook 06 se font sur la validation uniquement et relisent le modèle dans `metrics.csv`, pour pouvoir tout relancer après le gel sans rien réécrire.
+- **Blocages / questions (⚠️ à voir avec Samir avant le gel) :** même avec `XGB_N_JOBS = 1`, XGBoost **ne donne pas le même résultat** sur le PC de Fares : MAE 42,29 au lieu de 42,58 (0,7 %), RMSE 80,31 au lieu de 80,35. L'`assert` `rtol=1e-3` sur la MAE du notebook 05 échouera donc chez Fares, et sans doute chez le correcteur. Cause probable : les versions ne sont pas fixées dans `requirements.txt` (xgboost 3.4.1 chez Fares). Piste : fixer les versions (`pip freeze`), régénérer `metrics.csv` sur une seule machine et utiliser une tolérance de 1 %. En attendant, le notebook 06 et la démo tolèrent 1 %.
+- **Prochaine étape :** notebook 06, étapes 2 (erreur semaine par semaine), 3 (erreur par heure) et 4 (conclusion en 5 points) ; régler la reproductibilité avec Samir ; geler les résultats.
+
 ## 2026-11-29 — Fares — café 3 (option heure légale, branche `cafe3-heure-legale`)
 - **Fait :**
   - `src/config.py` : `CHANGEMENT_HEURE_ETE = 27/03/2016 02:00`.
