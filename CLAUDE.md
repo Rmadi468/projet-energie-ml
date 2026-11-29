@@ -58,6 +58,9 @@ Planning et étapes : docs/ROADMAP.md. Historique et décisions : docs/JOURNAL.m
 10. Configuration retenue (ablations, notebook 07) : heure légale + sans les 24 capteurs (11 colonnes). Modèle final
    choisi par validation croisée sur le train (règle du café 2) : **XGBoost** (RandomForest quasi ex aequo). Décrite une
    seule fois dans `results/config_retenue.json`, construite par `src/modele_final.py` (notebook 08 et démo)
+11. **RÉSULTATS GELÉS (29/11)** : évaluation finale faite UNE fois sur le test (notebook 10, `results/test_final.csv`),
+   modèles réentraînés sur train + validation. Modèle final XGBoost : MAE 39,0 · RMSE 76,64 · R² 0,290. Ne plus modifier
+   la configuration ni les réglages (verrou : empreinte `3b3d0f4a692ae096` dans le notebook 10)
 
 ## Mode apprentissage (IMPORTANT)
 Nous sommes débutants en ML et voulons apprendre, pas juste livrer.

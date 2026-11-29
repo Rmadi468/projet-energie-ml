@@ -11,7 +11,7 @@
   - [x] B : tuning final + analyse des erreurs (notebooks 03 et 05)
   - [x] A : K-Means complet, parties A (consommation, K = 2) et B (contexte sans `Appliances`, K = 3)
   - [x] A : squelette de la démo Streamlit (3 pages : Données, Profils de journées, Prévision t+1h)
-- [ ] Café 3 (02-03/12) : ablations, amélioration, figures → RÉSULTATS GELÉS
+- [x] Café 3 (avancé au 29/11) : ablations, amélioration, figures → RÉSULTATS GELÉS (évaluation finale sur le test, notebook 10)
 - [ ] Distance : rédaction de l'article, démo, README
 - [ ] Café 4 (05/12) : relecture, slides, test de reproduction → DÉPÔT 06/12 minuit
 - [ ] Visio (07/12) : répétition → SOUTENANCE 08/12
