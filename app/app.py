@@ -10,6 +10,7 @@ coûteux (chargement des données, entraînement du modèle) est mis en cache.
 import sys
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import streamlit as st
 
@@ -26,7 +27,7 @@ from scipy.stats import mannwhitneyu  # noqa: E402
 
 from src.baselines import HourlyMeanBaseline, PersistenceBaseline  # noqa: E402
 from src.clustering import contexte_journalier, kmeans_jours, profils_journaliers  # noqa: E402
-from src.config import HORIZON_DUREE, RANDOM_STATE  # noqa: E402
+from src.config import HORIZON_DUREE, RANDOM_STATE, XGB_N_JOBS  # noqa: E402
 from src.data import load_data  # noqa: E402
 from src.evaluate import compute_metrics  # noqa: E402
 from src.features import TARGET, build_features, feature_columns  # noqa: E402
@@ -54,7 +55,8 @@ def preparer_prevision() -> dict:
 
     # Réglages choisis par TimeSeriesSplit sur le train (notebook 03), relus dans le fichier
     params = json.loads((ROOT / "results" / "best_params.json").read_text(encoding="utf-8"))
-    modele = XGBRegressor(random_state=RANDOM_STATE, n_jobs=-1, subsample=0.8,
+    # n_jobs = XGB_N_JOBS (décision 9, café 3) : nombre de threads fixe -> même résultat sur tout PC
+    modele = XGBRegressor(random_state=RANDOM_STATE, n_jobs=XGB_N_JOBS, subsample=0.8,
                           colsample_bytree=0.8, **params["XGBoost"])
     modele.fit(train[X_cols], train[TARGET])  # TRAIN uniquement
 
@@ -269,11 +271,9 @@ elif page == "Prévision t+1h":
         prev = preparer_prevision()
     res = prev["resultats"]
 
-    # Garde-fou : la démo doit reproduire le notebook 03. XGBoost multi-cœurs varie très
-    # légèrement selon le nombre de cœurs de la machine (ordre des additions), d'où une
-    # tolérance de 1 % au lieu d'une égalité stricte.
-    ecart_relatif = abs(prev["rmse_demo"] - prev["rmse_attendu"]) / prev["rmse_attendu"]
-    if ecart_relatif > 0.01:
+    # Garde-fou : la démo doit reproduire le notebook 03, à 1 % près. Même avec XGB_N_JOBS fixe,
+    # XGBoost varie un peu d'un PC à l'autre (version non fixée dans requirements.txt, processeur).
+    if not np.isclose(prev["rmse_demo"], prev["rmse_attendu"], rtol=1e-2):
         st.error(f"Le modèle de la démo ne reproduit pas le notebook 03 "
                  f"(RMSE {prev['rmse_demo']:.2f} au lieu de {prev['rmse_attendu']:.2f}).")
 
@@ -327,5 +327,4 @@ elif page == "Prévision t+1h":
         st.dataframe(bilan.style.format("{:.2f}"))
         st.caption(f"Réglages XGBoost (notebook 03, TimeSeriesSplit sur le train) : {prev['params']}. "
                    f"RMSE de la démo : {prev['rmse_demo']:.2f} ; results/metrics.csv : "
-                   f"{prev['rmse_attendu']:.2f} (petit écart possible : XGBoost multi-cœurs dépend "
-                   f"du nombre de cœurs de la machine).")
+                   f"{prev['rmse_attendu']:.2f} (XGBoost à nombre de threads fixe, XGB_N_JOBS = {XGB_N_JOBS} ; petit écart possible selon la version de XGBoost).")
