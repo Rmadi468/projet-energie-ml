@@ -1,9 +1,12 @@
-pandas
-numpy
-scikit-learn
-xgboost
-matplotlib
-seaborn
-jupyter
-streamlit
-ucimlrepo
+# Versions fixées (café 3) : celles de la machine qui a produit results/metrics.csv (Python 3.11).
+# Sans versions fixées, XGBoost donnait des résultats différents d'un PC à l'autre (MAE 42,58 / 42,29).
+# Installation : pip install -r requirements.txt
+pandas==3.1.1
+numpy==2.4.6
+scikit-learn==1.9.1
+xgboost==3.2.0
+matplotlib==3.11.2
+seaborn==0.13.2
+jupyter==1.1.1
+streamlit==1.67.0
+ucimlrepo==0.0.7

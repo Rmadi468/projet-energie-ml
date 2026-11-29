@@ -53,7 +53,8 @@ Planning et étapes : docs/ROADMAP.md. Historique et décisions : docs/JOURNAL.m
 ### Décisions du Café 3
 9. Reproductibilité : XGBoost utilise un nombre de threads **fixe**, `XGB_N_JOBS = 1` (`src/config.py`),
    jamais `n_jobs=-1` (le résultat dépendait du nombre de cœurs). Les `assert` qui comparent des métriques
-   utilisent `np.isclose(..., rtol=1e-3)`, jamais une égalité exacte
+   utilisent `np.isclose(..., rtol=1e-2)` (1 %), jamais une égalité exacte ; versions des bibliothèques
+   fixées dans `requirements.txt` (modifié au café 3 : la tolérance était de 0,1 %, trop stricte d'un PC à l'autre)
 
 ## Mode apprentissage (IMPORTANT)
 Nous sommes débutants en ML et voulons apprendre, pas juste livrer.

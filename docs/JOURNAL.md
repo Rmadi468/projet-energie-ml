@@ -1,6 +1,18 @@
 # Journal de bord
 <!-- Une entrée par session, la plus récente en haut -->
 
+## 2026-11-29 — Samir — café 3 (renumérotation, fusion de main, versions fixées, branche `partie-b`)
+- **Fait :**
+  - Renumérotation pour éviter un doublon avec Fares (`06_analyses.ipynb` et figure 11 déjà sur `main`) : `06_ablations.ipynb` → `07_ablations.ipynb`, `11_ablations.png` → `12_ablations.png`, références mises à jour.
+  - Fusion de `main` (PR #6) dans `partie-b` ; seul conflit : JOURNAL, tout gardé. `06_analyses` de Fares et `07_ablations` s'exécutent sans erreur sur le code fusionné.
+  - **Reproductibilité** (problème signalé par Fares : MAE 42,29 chez lui contre 42,58, xgboost 3.4.1 contre 3.2.0) :
+    - `requirements.txt` : versions exactes (`==`) de la machine qui a produit `metrics.csv` (Python 3.11, xgboost 3.2.0, scikit-learn 1.9.1, pandas 3.1.1, numpy 2.4.6…) ;
+    - notebook 05 : tolérance de l'`assert` passée de 0,1 % à **1 %** (`rtol=1e-2`), comme dans la démo et le notebook 06 de Fares ; notebook réexécuté, l'`assert` passe, figures et chiffres inchangés.
+  - CLAUDE.md : décision 9 mise à jour ; LEXIQUE : versions fixées, tolérance de 1 %.
+- **Décisions :** décision 9 modifiée (tolérance de 1 %, versions fixées), d'accord entre Samir et Fares.
+- **Blocages / questions :** **Fares doit relancer `pip install -r requirements.txt`** dans son environnement (xgboost 3.4.1 → 3.2.0), puis vérifier qu'il retrouve MAE 42,58 / RMSE 80,35.
+- **Prochaine étape :** PR `partie-b` → `main` ; puis vérifier le nouveau meilleur modèle par validation croisée, créer `results/config_retenue.json`, le notebook `08_analyse_erreurs_final`, et préparer le branchement dans l'app avec Fares.
+
 ## 2026-11-29 — Samir — café 3 (élimination des colonnes inutiles, branche `partie-b`)
 - **Fait :**
   - `src/features.py` : liste `CAPTEURS` (les 24 températures, humidités et variables météo) et option `feature_columns(df, sans_capteurs=False)`. **Désactivée par défaut** : comportement inchangé, 35 colonnes. Le notebook 02 et `app.py` de Fares ne sont pas affectés.
