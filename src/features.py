@@ -142,10 +142,22 @@ def build_features(df: pd.DataFrame, heure_legale: bool = False) -> pd.DataFrame
     return df
 
 
-def feature_columns(df: pd.DataFrame) -> list:
+# Capteurs d'ambiance (café 3, ablation 2 du notebook 07) : températures et humidités des pièces + météo.
+# Les retirer ne change pas l'erreur (XGBoost) ou l'améliore (RandomForest) : ils n'apportent rien.
+CAPTEURS = (
+    [f"T{i}" for i in range(1, 10)] + [f"RH_{i}" for i in range(1, 10)]
+    + ["T_out", "Press_mm_hg", "RH_out", "Windspeed", "Visibility", "Tdewpoint"]
+)
+
+
+def feature_columns(df: pd.DataFrame, sans_capteurs: bool = False) -> list:
     """Colonnes à donner aux modèles (le X) : tout sauf la date et la cible.
 
     - "date" : un datetime, que scikit-learn ne sait pas lire (son info est dans le calendrier)
     - "target" : c'est la réponse ! La laisser dans X serait la pire des fuites.
+
+    sans_capteurs (café 3, False par défaut = comportement inchangé, 35 colonnes) :
+    True retire les 24 CAPTEURS -> 11 colonnes (historique de conso, calendrier, lights, rv1).
     """
-    return [c for c in df.columns if c not in ("date", TARGET)]
+    exclues = {"date", TARGET} | (set(CAPTEURS) if sans_capteurs else set())
+    return [c for c in df.columns if c not in exclues]

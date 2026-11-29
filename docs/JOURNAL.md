@@ -1,6 +1,38 @@
 # Journal de bord
 <!-- Une entrée par session, la plus récente en haut -->
 
+## 2026-11-29 — Samir — café 3 (renumérotation, fusion de main, versions fixées, branche `partie-b`)
+- **Fait :**
+  - Renumérotation pour éviter un doublon avec Fares (`06_analyses.ipynb` et figure 11 déjà sur `main`) : `06_ablations.ipynb` → `07_ablations.ipynb`, `11_ablations.png` → `12_ablations.png`, références mises à jour.
+  - Fusion de `main` (PR #6) dans `partie-b` ; seul conflit : JOURNAL, tout gardé. `06_analyses` de Fares et `07_ablations` s'exécutent sans erreur sur le code fusionné.
+  - **Reproductibilité** (problème signalé par Fares : MAE 42,29 chez lui contre 42,58, xgboost 3.4.1 contre 3.2.0) :
+    - `requirements.txt` : versions exactes (`==`) de la machine qui a produit `metrics.csv` (Python 3.11, xgboost 3.2.0, scikit-learn 1.9.1, pandas 3.1.1, numpy 2.4.6…) ;
+    - notebook 05 : tolérance de l'`assert` passée de 0,1 % à **1 %** (`rtol=1e-2`), comme dans la démo et le notebook 06 de Fares ; notebook réexécuté, l'`assert` passe, figures et chiffres inchangés.
+  - CLAUDE.md : décision 9 mise à jour ; LEXIQUE : versions fixées, tolérance de 1 %.
+- **Décisions :** décision 9 modifiée (tolérance de 1 %, versions fixées), d'accord entre Samir et Fares.
+- **Blocages / questions :** **Fares doit relancer `pip install -r requirements.txt`** dans son environnement (xgboost 3.4.1 → 3.2.0), puis vérifier qu'il retrouve MAE 42,58 / RMSE 80,35.
+- **Prochaine étape :** PR `partie-b` → `main` ; puis vérifier le nouveau meilleur modèle par validation croisée, créer `results/config_retenue.json`, le notebook `08_analyse_erreurs_final`, et préparer le branchement dans l'app avec Fares.
+
+## 2026-11-29 — Samir — café 3 (élimination des colonnes inutiles, branche `partie-b`)
+- **Fait :**
+  - `src/features.py` : liste `CAPTEURS` (les 24 températures, humidités et variables météo) et option `feature_columns(df, sans_capteurs=False)`. **Désactivée par défaut** : comportement inchangé, 35 colonnes. Le notebook 02 et `app.py` de Fares ne sont pas affectés.
+  - Notebook 07 (ablations), nouvelle section 5 : la combinaison **heure légale + sans capteurs** (11 colonnes) est vérifiée **ensemble**. XGBoost : RMSE 78,45 / R² 0,242 / MAE 40,8 (10 graines : 78,28 à 78,48). **RandomForest : RMSE 78,01 / R² 0,251 / MAE 41,2**, le meilleur résultat du projet. Baseline en heure légale : 82,46. `results/ablations.csv` compte 18 lignes ; la figure 12 est mise à jour.
+  - Le retrait de la famille entière des capteurs est préféré à la sélection de 13 colonnes. Il est meilleur pour les deux modèles avec l'heure légale (XGBoost 78,38 contre 78,55 en moyenne sur 5 graines ; RandomForest 78,01 contre 78,77). Il est aussi plus solide, car il ne dépend pas d'un seuil mesuré une seule fois, et plus simple à expliquer.
+- **Décisions (Samir, à valider avec Fares) :** configuration retenue = heure légale + sans les capteurs. Avec elle, RandomForest passe devant XGBoost (écart faible, 0,4 Wh).
+- **Blocages / questions :** les notebooks 03 et 05 et la démo utilisent encore la configuration de départ (35 colonnes, heure des capteurs). À décider avec Fares : refaire ou non le réglage des hyperparamètres sur la nouvelle configuration, quel modèle analyser dans le notebook 05 et montrer dans la démo, puis geler les résultats.
+- **Prochaine étape :** passer les notebooks 03 et 05 sur la configuration retenue, geler, puis évaluer **une seule fois** sur le test.
+
+## 2026-11-29 — Samir — café 3 (ablations, branche `partie-b`)
+- **Fait :** nouveau `notebooks/07_ablations.ipynb` (d'abord numéroté 06, renuméroté car Fares a un `06_analyses.ipynb`), validation uniquement, réglages de `best_params.json` gelés, XGBoost (final) et RandomForest (final). Résultats dans `results/ablations.csv` (16 lignes) et figure `results/figures/12_ablations.png`. Bruit de mesure : en changeant seulement la graine, la RMSE de XGBoost varie de 0,25 Wh.
+- **Résultats (RMSE XGBoost, référence 80,35 ; RandomForest 81,50) :**
+  1. **Cible `log1p`** (retour en Wh par `expm1`) : 82,17 (+1,8), mais MAE 42,6 → 35,5 (−17 %). Le modèle vise la conso typique et rate encore plus les pics. RandomForest : RMSE identique. **Rejeté** (critère RMSE).
+  2. **Historique ou capteurs** : sans l'historique 83,53 (+3,2 ; RandomForest +3,3) ; sans les 24 capteurs 80,37 (= ; RandomForest −0,9) ; sans les deux 85,27, soit le niveau de la baseline. **Réponse à la question de recherche : l'historique de conso (avec l'heure) compte, les capteurs n'apportent rien.**
+  3. **Sélection** (importance par permutation mesurée **à l'intérieur du train**, 80/20 avec purge, pour ne pas choisir sur la validation) : 13 variables sur 35 font mieux que `rv1` ; RMSE 80,27 (−0,08, dans le bruit). Même performance, modèle plus simple.
+  4. **Heure légale** (`heure_legale=True`) : 78,59 (−1,77 ; R² 0,205 → 0,240 ; RandomForest −2,33). Seule vraie amélioration ; gain surtout à 19-20 h (heure légale). Justifiée par le train seul (pic du soir 18 h → 17 h après le 27/03). Mais la baseline gagne autant (85,11 → 82,46) : l'avance de XGBoost passe de 5,6 % à 4,7 %.
+- **Décisions :** aucune décision figée seul. **Proposition pour Fares :** configuration finale avec l'heure légale ; retirer les capteurs en option (même erreur, plus simple). La combinaison retenue n'a pas été testée ensemble : à vérifier sur la validation avant l'évaluation unique sur le test.
+- **Blocages / questions :** à trancher avec Fares : (a) heure légale seule, ou heure légale + sans capteurs ; (b) faut-il refaire le réglage des hyperparamètres avec la configuration retenue, ou garder les réglages actuels (plus simple, pas de nouvelle recherche) ; (c) mettre à jour `app.py` en conséquence.
+- **Prochaine étape :** choisir la configuration finale avec Fares, la vérifier sur la validation, geler les résultats, puis évaluer **une seule fois** sur le test.
+
 ## 2026-11-29 — Fares — café 3 (notebook 06 étape 1, mise en commun avant le gel, branche `partie-a`)
 - **Fait :**
   - `notebooks/06_analyses.ipynb` (nouveau, Fares), **étape 1** : erreur du meilleur modèle selon le type de jour. Le modèle se choisit dans **une seule cellule** (`VERSION`, `MODELE = "auto"` = meilleur RMSE de validation, `HEURE_LEGALE`), avec les réglages de `best_params.json` : aujourd'hui XGBoost (final).
