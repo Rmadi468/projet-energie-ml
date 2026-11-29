@@ -3,16 +3,26 @@
 % Fichier principal : il ne contient que la mise en page et l'ordre des sections.
 % Chaque section est dans son propre fichier (sections/), pour que Fares et Samir
 % puissent corriger chacun les leurs sans conflit Git.
-% Compilation : pdflatex main -> bibtex main -> pdflatex main -> pdflatex main
-% (ou simplement importer le dossier sur Overleaf).
+% Compilation (depuis docs/article/) :
+%   - Tectonic (utilisé par nous) : tectonic -X compile main.tex
+%   - ou pdflatex main -> bibtex main -> pdflatex main -> pdflatex main
+%   - ou Overleaf (copier les images de results/figures/ dans figures/).
+% Le PDF à déposer est docs/article/rapport.pdf (copie de main.pdf).
 % =====================================================================
 \documentclass[11pt,a4paper]{article}
 
 % --- Langue et police --------------------------------------------------
-\usepackage[utf8]{inputenc}
-\usepackage[T1]{fontenc}
+% Compatible pdfLaTeX (Overleaf par défaut) et XeLaTeX/Tectonic : la police est choisie
+% selon le moteur, pour que tous les caractères (é, œ, «, °…) s'affichent.
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T1]{fontenc}
+  \usepackage{lmodern}
+\else
+  \usepackage{fontspec}
+\fi
 \usepackage[french]{babel}
-\usepackage{lmodern}
 \usepackage{microtype}
 
 % --- Mise en page --------------------------------------------------------
@@ -35,7 +45,7 @@
 
 \title{Prévision à une heure de la consommation des appareils d'un logement :\\
        comparaison de modèles supervisés et profilage des journées par K-Means}
-\author{Fares Rmedi \and Samir \afaire{nom}\\[2pt]
+\author{Fares Rmedi \and Mohamed Samir Berrached\\[2pt]
         \small IDS4 --- Projet de Machine Learning, Sujet 2}
 \date{Décembre 2026}
 

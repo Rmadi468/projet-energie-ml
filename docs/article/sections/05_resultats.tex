@@ -4,7 +4,6 @@
 \label{sec:resultats}
 
 \subsection{Baselines et premiers modèles}
-\afaire{Samir : vérifier les chiffres de la configuration de départ (notebook 03)}
 Sur la validation et dans la configuration de départ (35 variables), la moyenne par heure
 atteint une RMSE de 85,1~Wh et la persistance de 109,3~Wh. La persistance est pénalisée
 deux fois par chaque pic court : elle le rate quand il arrive, puis le reproduit une
@@ -116,7 +115,6 @@ utiliser le test pour faire un choix. SVR obtient la meilleure MAE mais la plus 
 RMSE des cinq modèles : il prédit bien la consommation typique et mal les pics.
 
 \paragraph{Analyse des erreurs.}
-\afaire{Samir : compléter (notebook 08, figures 13 à 16)}
 Les pics de plus de 200~Wh ne représentent que 7,5\,\% des instants de validation, mais
 78\,\% de l'erreur au carré, et les dix pires erreurs sont des pics soudains (par
 exemple de 30 à 780~Wh en une heure). Le modèle apporte surtout un gain de 8\,h à 17\,h
@@ -126,7 +124,9 @@ bien. Le témoin de bruit \var{rv1} a une importance nulle, ce qui est rassurant
 \begin{figure}[ht]
   \centering
   \includegraphics[width=0.85\linewidth]{14_final_erreur_par_heure.png}
-  \caption{Erreur du modèle final et de la baseline selon l'heure (validation).}
+  \caption{MAE selon l'heure légale de l'instant prédit (validation) : modèle de
+           référence (35 colonnes), baseline « moyenne par heure » en heure légale et
+           modèle final.}
   \label{fig:erreur-heure}
 \end{figure}
 
@@ -134,7 +134,8 @@ bien. Le témoin de bruit \var{rv1} a une importance nulle, ce qui est rassurant
 \label{sec:res-kmeans}
 
 \paragraph{Partie A : formes de consommation.}
-Le tableau~\ref{tab:kmeans} résume les critères de choix de $K$. La silhouette préfère
+Le tableau~\ref{tab:kmeans} et la figure~\ref{fig:kmeans-criteres} résument les
+critères de choix de $K$. L'inertie ne présente pas de coude net. La silhouette préfère
 $K = 2$, Davies--Bouldin $K = 3$ ; les deux éliminent $K \geq 4$, et à partir de
 $K = 5$ apparaissent des groupes d'un seul jour. La stabilité départage :
 $K = 2$ donne le même découpage pour les 20 graines (ARI minimum 1,00) et un ARI médian
@@ -150,9 +151,27 @@ de 1,00 sur les sous-échantillons, contre 0,77 pour $K = 3$. Nous retenons
 Ce n'est pas une opposition semaine/week-end : chaque groupe contient 28\,\% de
 week-ends, comme l'ensemble des jours. Avec $K = 3$, un groupe « soirée prolongée »
 apparaît, mais il est fragile (Jaccard 0,62, dissous dans 46\,\% des sous-échantillons) :
-nous le présentons comme une tendance, pas comme un type de journée.
-\afaire{Fares : exporter depuis le notebook 04 la figure des centres (jours types) et
-celle des critères (coude, silhouette, DB), puis les insérer ici}
+nous le présentons comme une tendance, pas comme un type de journée
+(figure~\ref{fig:kmeans-jours}).
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.85\linewidth]{20_kmeans_coude_silhouette.png}
+  \caption{Partie A : inertie et silhouette selon $K$. Pas de coude net ; la silhouette
+           est la plus haute pour $K = 2$ et s'effondre dès $K = 4$.}
+  \label{fig:kmeans-criteres}
+\end{figure}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{21_kmeans_jours_types.png}
+  \caption{Jour type de chaque groupe (centres ramenés en Wh). À gauche, $K = 2$ :
+           « jour ordinaire » (108 jours) et « jour chargé en journée » (28 jours). À
+           droite, $K = 3$ : le groupe chargé est conservé (27 jours) et un petit groupe
+           « soirée prolongée » (17 jours) apparaît. Les numéros de cluster sont
+           arbitraires.}
+  \label{fig:kmeans-jours}
+\end{figure}
 
 \paragraph{Ablation de la normalisation.}
 En normalisant chaque jour par sa propre moyenne (forme sans niveau), on obtient une
@@ -197,7 +216,17 @@ d'effet du type de temps sur la consommation} (un effet modeste ne peut pas êtr
 avec une quarantaine de jours par groupe). C'est cohérent avec les ablations : les
 capteurs n'aident pas la prévision. C'est aussi en comparant les profils horaires de
 ces groupes que nous avons découvert le décalage de l'heure d'été : au « printemps
-doux », le pic du soir arrive une heure plus tôt.
+doux », le pic du soir arrive une heure plus tôt (figure~\ref{fig:kmeans-contexte}).
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.8\linewidth]{22_kmeans_contexte_profils.png}
+  \caption{Partie B : consommation horaire moyenne des trois types de temps, formés
+           sans la consommation. Les courbes se superposent, sauf au « printemps doux »
+           (avril--mai), dont le pic du soir arrive à 17\,h au lieu de 18\,h : les
+           horodatages ne passent pas à l'heure d'été.}
+  \label{fig:kmeans-contexte}
+\end{figure}
 
 \subsection{Erreurs de prévision selon le type de journée}
 Nous croisons les groupes de la partie A, réajustés sur les jours d'entraînement, avec

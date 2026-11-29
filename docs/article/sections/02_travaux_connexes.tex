@@ -10,25 +10,34 @@ Les revues de la littérature distinguent les modèles physiques, qui simulent l
 bâtiment, et les modèles guidés par les données, qui apprennent à partir de mesures
 \cite{amasyali2018review}. Parmi ces derniers, les réseaux de neurones, les SVM et les
 méthodes d'ensemble à base d'arbres sont les plus utilisés, et la majorité des études
-portent sur une prévision à court terme (de l'heure au jour).
-\afaire{ajouter 2 ou 3 travaux récents (2020--2025), avec leur horizon, leur protocole
-et leurs scores, pour comparer à nos résultats}
+portent sur une prévision à court terme (de l'heure au jour). Les travaux récents
+confirment la place centrale des ensembles d'arbres : Pop et al.\ \cite{pop2021forecasting}
+comparent Random Forest et le \emph{gradient boosting} pour la prévision à court terme et
+obtiennent le meilleur résultat en combinant les deux par une moyenne pondérée.
 
 \paragraph{Travaux sur le même jeu de données.}
 Candanedo et al.\ \cite{candanedo2017data} ont publié ce jeu de données et comparé une
 régression linéaire, un SVM à noyau radial, Random Forest et le \emph{gradient boosting}
-(GBM), ce dernier obtenant les meilleurs scores. Leur tâche diffère de la nôtre sur deux
-points importants :
+(GBM). Le GBM obtient les meilleurs scores, avec un $R^2$ de 0,57 sur leur test en
+utilisant toutes les variables, et la pression atmosphérique ressort comme la variable
+météo la plus utile. Plus récemment, Neshat et al.\ \cite{neshat2025smart} ont repris ces
+données avec des ensembles (\emph{bagging}, \emph{stacking}, vote) dont les
+hyperparamètres sont réglés par un algorithme évolutionnaire, et rapportent un gain de
+l'ordre de 13\,\% sur XGBoost. Ces résultats ne sont pas directement comparables aux
+nôtres. Le script public des auteurs\footnote{\url{https://github.com/LuisM78/Appliances-energy-prediction-data}}
+montre en effet que :
 \begin{itemize}
-  \item ils prédisent la consommation \emph{au même instant} que les mesures des capteurs,
-        alors que nous prédisons une heure plus tard, ce qui est plus difficile mais
-        correspond à un usage réel de prévision ;
-  \item \afaire{vérifier dans l'article : leur découpage entraînement/test est-il
-        aléatoire ? Si oui, des mesures voisines de 10 minutes se retrouvent des deux
-        côtés, ce qui rend la tâche plus facile et leurs scores non comparables aux nôtres.}
+  \item la consommation est prédite \emph{au même instant} que les mesures des capteurs,
+        sans utiliser son historique, alors que nous prédisons une heure plus tard, ce
+        qui correspond à un vrai usage de prévision ;
+  \item le découpage entraînement/test (75/25) est \emph{aléatoire}
+        (\var{createDataPartition}) : des mesures distantes de dix minutes se retrouvent
+        des deux côtés, ce qui facilite la tâche et rend les scores optimistes pour une
+        prévision ;
+  \item les dates sont lues telles quelles (en UTC), sans correction de l'heure d'été.
 \end{itemize}
-\afaire{relever leurs scores exacts (RMSE, $R^2$, MAE du GBM sur le test) et leur
-classement des variables importantes, puis vérifier s'ils mentionnent l'heure d'été}
+Ces différences expliquent en partie l'écart entre leur $R^2$ et le nôtre (0,29), et
+justifient le protocole chronologique que nous avons choisi.
 
 \paragraph{Profilage de la consommation par clustering.}
 Le regroupement de courbes de charge journalières par K-Means et ses variantes est une
@@ -49,11 +58,14 @@ prévision ; une validation qui respecte l'ordre du temps est recommandée
 \paragraph{Provenance et conditions d'utilisation.}
 Nous utilisons \emph{Appliances Energy Prediction}, disponible gratuitement sur l'UCI
 Machine Learning Repository\footnote{\url{https://archive.ics.uci.edu/dataset/374/appliances+energy+prediction}}
-\cite{candanedo2017data}. Les mesures proviennent d'une maison basse consommation en
-Belgique : la consommation électrique est relevée par des compteurs, les températures et
-humidités des pièces par un réseau de capteurs sans fil, et la météo extérieure provient
-d'une station voisine. \afaire{vérifier ces détails dans l'article et la licence exacte
-sur la page UCI (CC BY 4.0 ?)}
+\cite{candanedo2017data, candanedo2017uci}, sous licence Creative Commons Attribution 4.0
+(CC BY 4.0), qui autorise sa réutilisation à condition de citer la source. Les mesures
+proviennent d'une maison basse consommation en Belgique, suivie pendant environ quatre
+mois et demi. La consommation des appareils est relevée toutes les dix minutes par des
+compteurs M-Bus. Les températures et humidités des pièces viennent d'un réseau de
+capteurs sans fil ZigBee (une mesure environ toutes les 3,3 minutes, moyennée sur dix
+minutes). La météo extérieure provient de la station de l'aéroport de Chièvres : elle
+est horaire, puis interpolée au pas de dix minutes.
 
 \paragraph{Dimensions et variables.}
 Le fichier compte 19\,735 lignes et 29 colonnes, du 11/01/2016 au 27/05/2016, avec un

@@ -44,7 +44,6 @@ Des \var{assert} vérifient automatiquement que les périodes ne se chevauchent 
 \end{itemize}
 
 \subsection{Réglage des hyperparamètres}
-\afaire{Samir : vérifier et compléter (grilles, durée, bords de grille)}
 Le réglage se fait par recherche sur grille (\var{GridSearchCV}) avec le critère RMSE.
 Nous avons préféré la RMSE à la MAE, car la MAE favorise un modèle « prudent » qui
 prédit presque toujours la consommation typique et ignore les pics. Une première série
@@ -55,7 +54,7 @@ sur la validation.
 
 \begin{table}[ht]
   \centering
-  \begin{tabular}{ll}
+  \begin{tabular}{lp{0.62\linewidth}}
     \toprule
     Modèle & Hyperparamètres retenus \\
     \midrule

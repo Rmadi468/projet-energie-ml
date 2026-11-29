@@ -1,6 +1,21 @@
 # Journal de bord
 <!-- Une entrée par session, la plus récente en haut -->
 
+## 2026-11-29 — Fares — article finalisé et compilé (`docs/article/rapport.pdf`, branche `partie-a`)
+- **Fait :**
+  - Tous les `\afaire` sont traités (il n'en reste aucun) :
+    - auteurs : Fares Rmedi, Mohamed Samir Berrached. Samir a validé le premier jet de ses sections ;
+    - jeu de données : licence **CC BY 4.0**, capteurs ZigBee, compteurs M-Bus, météo de l'aéroport de Chièvres (lu sur la page UCI) ; référence au DOI du dataset ;
+    - **Candanedo et al. 2017** : le script R public des auteurs (GitHub) montre un découpage **aléatoire** 75/25 (`createDataPartition`), une cible au même instant que les capteurs, sans historique, et des dates lues en UTC, sans correction de l'heure d'été. Leurs scores ($R^2$ test 0,57 pour le GBM) ne sont donc pas comparables aux nôtres, ce qui justifie notre protocole chronologique ;
+    - travaux récents vérifiés sur arXiv : Pop et al. 2021 (RF + gradient boosting) et Neshat et al. 2025 (même jeu de données, ensembles évolutionnaires) ;
+    - lien du dépôt GitHub ; phrase de contexte non chiffrée (pas de statistique sans source).
+  - **Notebook 04** : 3 lignes `savefig` ajoutées → figures `20_kmeans_coude_silhouette.png`, `21_kmeans_jours_types.png`, `22_kmeans_contexte_profils.png`, insérées dans l'article. Notebook réexécuté en entier : les **29 sorties texte sont identiques** à avant.
+  - Compilation avec **Tectonic** (installé dans le scratchpad, pas dans le projet) : 14 pages, aucune référence ni citation indéfinie. Préambule compatible pdfLaTeX (Overleaf) et XeLaTeX (correction du « œ »), tableau des hyperparamètres remis dans la marge, légende de la figure de MAE par heure corrigée.
+  - `docs/article/rapport.pdf` = le PDF à déposer ; README : ligne « Rapport ».
+- **Décisions :** le PDF compilé est versionné (`rapport.pdf`) pour le dépôt Classroom.
+- **Blocages / questions :** aucun. Il reste à Fares à lire le PDF en entier.
+- **Prochaine étape :** relecture du PDF par Fares (et Samir) ; PR `partie-a` → `main` ; slides ; test de reproduction avant le café 4.
+
 ## 2026-11-29 — Fares — premier jet complet de l'article (LaTeX, branche `partie-a`)
 - **Fait :**
   - `docs/article/` : `main.tex` (mise en page), `sections/00_resume.tex` à `07_conclusion.tex` (**un fichier par section**, pour que chacun corrige les siennes sans conflit) et `references.bib` (17 références : Candanedo 2017, revues, modèles, métriques de clustering, validation temporelle).

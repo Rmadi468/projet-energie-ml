@@ -57,3 +57,5 @@ Prévision de `Appliances` à t+1h. Configuration gelée : heure légale, 11 col
 Les figures sont enregistrées dans `results/figures/` (comparaison finale : `19_test_final.png`).
 
 Démo : `streamlit run app/app.py`
+
+Rapport : `docs/article/rapport.pdf` (sources LaTeX dans `docs/article/`, une section par fichier).
