@@ -1,6 +1,19 @@
 # Journal de bord
 <!-- Une entrée par session, la plus récente en haut -->
 
+## 2026-11-28/29 — Samir — distance (relecture du projet, branche `partie-b`)
+- **Fait :** relecture guidée, sans modifier le code : `src/config.py`, `data.py`, `features.py`, `split.py`, `baselines.py`, `evaluate.py`, puis notebook 03 sections 1 à 7 (baselines, 5 modèles par défaut, train vs validation). Points clarifiés : le rôle de `fit` / `predict`, le fait que c'est `evaluate_model` qui entraîne tous les modèles (baselines comprises), et la relation entre `src/` (les outils) et les notebooks (qui les appellent).
+- **Piste pour le café 3 (remarquée par un ami) : le changement d'heure du 27/03/2016.** Les horodatages semblent rester à l'heure d'hiver : à partir du 27/03, tout le profil journalier recule d'une heure (pic du soir à 18 h avant, 17 h après ; pic du matin 11 h → 10 h). Le train mélange donc ~7 semaines « hiver » et ~3 semaines « été », ce qui brouille le pic, alors que validation et test sont entièrement « été ». Cohérent avec l'analyse des erreurs : presque aucun gain à 17-18 h.
+  - Idée : calculer `hour`, `hour_sin`, `hour_cos` à l'**heure légale** (capteurs en UTC+1 fixe → heure de Bruxelles), en **remplacement** et non en ajout, et tester en ablation (avec / sans).
+  - Appliquer la même heure à la baseline « moyenne par heure », sinon la comparaison est injuste.
+  - Pas de fuite (date du changement connue à l'avance) ; la justification doit s'appuyer sur le **train seul** (mars contre avril).
+  - Gain attendu : réel mais modeste (l'heure seule explique ~11 % de la variance, R² de la baseline ; l'essentiel de l'erreur vient de pics soudains).
+  - Vérifier dans l'article original s'il en parle avant de l'écrire dans le rapport.
+- **Décisions :** aucune ; l'heure légale touche `src/features.py` (code commun) → à décider avec Fares au café 3.
+- **Fait (29/11) :** `main` (PR #2 de Fares) fusionnée dans `partie-b` ; seul conflit : JOURNAL (ajouts des deux côtés, tout gardé). `src/` inchangé côté main sauf l'ajout de `src/clustering.py`, donc les résultats des notebooks 03 et 05 restent valables. PR `partie-b` → `main` ouverte.
+- **Blocages / questions :** reproductibilité signalée par Fares : le RMSE de XGBoost varie légèrement selon le nombre de cœurs (80,37 / 80,35 / 80,31), donc l'`assert` à 1e-6 du notebook 05 échoue sur une autre machine. À régler avant le test de reproduction (café 3 ou 4) : fixer `n_jobs` et/ou une tolérance.
+- **Prochaine étape :** relire notebook 03 sections 8 à 10 et le notebook 05 ; café 3 : ablations (sans capteurs, log1p, heure légale), résultats gelés, évaluation unique sur le test.
+
 ## 2026-11-28 — Fares — distance (démo : page Profils de journées, fin de session)
 - **Fait :**
   - `src/clustering.py` (code commun) : `jours_complets`, `profils_journaliers`, `contexte_journalier`, `kmeans_jours`. Ce sont les calculs du notebook 04, dont les résultats sont reproduits à l'identique (108 / 28 jours ; 37 / 51 / 48 jours).
