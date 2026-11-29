@@ -1,0 +1,96 @@
+% Protocole expérimental
+% Découpage : Fares (notebook 02) ; réglage, ablations, test : Samir (notebooks 03, 07, 08, 10)
+\section{Protocole expérimental}
+\label{sec:protocole}
+
+\subsection{Découpage chronologique}
+Les données sont coupées dans l'ordre du temps, sans mélange : 70\,\% pour
+l'entraînement, 15\,\% pour la validation et 15\,\% pour le test
+(tableau~\ref{tab:split}). Comme la cible est située une heure plus tard, les six
+dernières lignes de l'entraînement auraient une cible dans la validation, et de même
+entre validation et test : ces six lignes sont retirées à chaque frontière (\emph{purge}).
+Des \var{assert} vérifient automatiquement que les périodes ne se chevauchent pas.
+
+\begin{table}[ht]
+  \centering
+  \begin{tabular}{lrl}
+    \toprule
+    Partie & Lignes & Période (2016) \\
+    \midrule
+    Entraînement & 13\,703 & 12/01 $\rightarrow$ 16/04 \\
+    Validation   &  2\,931 & 16/04 $\rightarrow$ 07/05 \\
+    Test         &  2\,939 & 07/05 $\rightarrow$ 27/05 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Découpage chronologique 70/15/15, avec une purge de 6 lignes à chaque
+           frontière.}
+  \label{tab:split}
+\end{table}
+
+\subsection{Rôle de chaque partie}
+\begin{itemize}
+  \item \textbf{Entraînement} : apprentissage, et réglage des hyperparamètres par
+        validation croisée temporelle (\var{TimeSeriesSplit}, 5 plis, écart de 6 lignes
+        entre chaque pli d'apprentissage et de contrôle). Chaque pli n'apprend que sur
+        le passé de la période qu'il évalue.
+  \item \textbf{Validation} : comparaison des modèles, analyse des erreurs et ablations.
+        Tous les notebooks 01 à 09 travaillent uniquement sur cette partie.
+  \item \textbf{Test} : lu \textbf{une seule fois} (notebook~10), après le gel de la
+        configuration. Les modèles sont alors réentraînés sur l'entraînement et la
+        validation réunis (16\,640 lignes). Pour éviter toute erreur, le même code a
+        d'abord été exécuté « à blanc » avec la validation à la place du test : il
+        retrouve exactement les scores déjà obtenus. Un verrou vérifie aussi, au début
+        du notebook, une empreinte de la configuration gelée.
+\end{itemize}
+
+\subsection{Réglage des hyperparamètres}
+\afaire{Samir : vérifier et compléter (grilles, durée, bords de grille)}
+Le réglage se fait par recherche sur grille (\var{GridSearchCV}) avec le critère RMSE.
+Nous avons préféré la RMSE à la MAE, car la MAE favorise un modèle « prudent » qui
+prédit presque toujours la consommation typique et ignore les pics. Une première série
+de grilles a été élargie du côté où les meilleurs réglages touchaient le bord. Les
+réglages retenus sont donnés dans le tableau~\ref{tab:hyper}. Le modèle final est choisi
+parmi les cinq par la plus petite RMSE de validation croisée sur l'entraînement, et non
+sur la validation.
+
+\begin{table}[ht]
+  \centering
+  \begin{tabular}{ll}
+    \toprule
+    Modèle & Hyperparamètres retenus \\
+    \midrule
+    Arbre de décision & profondeur max.\ 3, au moins 10 exemples par feuille \\
+    KNN               & $k = 150$, voisins pondérés par la distance \\
+    SVR               & $C = 10$, $\varepsilon = 20$, noyau RBF \\
+    Random Forest     & profondeur max.\ 6, 50\,\% des variables par nœud, au moins
+                        50 exemples par feuille \\
+    XGBoost           & 100 arbres, profondeur 2, taux d'apprentissage 0,03,
+                        \var{min\_child\_weight} = 10 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Hyperparamètres choisis par validation croisée temporelle sur
+           l'entraînement (\var{results/best\_params.json}).}
+  \label{tab:hyper}
+\end{table}
+
+\subsection{Ablations}
+Chaque ablation change un seul élément, à réglages gelés, et est mesurée sur la
+validation. Pour savoir si un écart est réel, nous mesurons d'abord le bruit : en ne
+changeant que la graine aléatoire, la RMSE de XGBoost varie de 0,25~Wh.
+\begin{enumerate}
+  \item cible \var{log1p} au lieu de la cible brute ;
+  \item sans l'historique, sans les capteurs, sans les deux ;
+  \item sélection de variables par importance par permutation, mesurée à l'intérieur
+        de l'entraînement ;
+  \item heure légale (section~\ref{sec:heure-legale}).
+\end{enumerate}
+
+\subsection{Métriques et reproductibilité}
+Les modèles supervisés sont évalués par la MAE (erreur moyenne en Wh), la RMSE (qui
+pénalise davantage les grosses erreurs) et le $R^2$ (part de la variance expliquée),
+ainsi que par les temps d'entraînement et de prédiction. K-Means est évalué séparément
+(inertie, silhouette, Davies--Bouldin, stabilité). Pour la reproductibilité,
+\var{random\_state} = 42 partout, XGBoost utilise un nombre fixe de threads (son
+résultat dépendait du nombre de cœurs), et les versions des bibliothèques sont fixées
+dans \var{requirements.txt}. Les contrôles automatiques de métriques tolèrent un écart
+relatif de 1\,\% d'une machine à l'autre.

@@ -1,6 +1,16 @@
 # Journal de bord
 <!-- Une entrée par session, la plus récente en haut -->
 
+## 2026-11-29 — Fares — premier jet complet de l'article (LaTeX, branche `partie-a`)
+- **Fait :**
+  - `docs/article/` : `main.tex` (mise en page), `sections/00_resume.tex` à `07_conclusion.tex` (**un fichier par section**, pour que chacun corrige les siennes sans conflit) et `references.bib` (17 références : Candanedo 2017, revues, modèles, métriques de clustering, validation temporelle).
+  - Plan imposé par le sujet (section V) : résumé, introduction et problématique, travaux connexes + jeu de données, méthodologie, protocole, résultats, discussion, conclusion et perspectives, références.
+  - Tous les chiffres viennent des CSV (`test_final.csv`, `ablations.csv`, `best_params.json`, `config_retenue.json`) et du JOURNAL ; le tableau des ablations a été recoupé avec `ablations.csv`. 7 figures de `results/figures/` utilisées (via `\graphicspath`).
+  - Les points à vérifier ou à compléter sont marqués `\afaire{...}` (en rouge dans le PDF) : détails et scores de l'article de Candanedo (découpage aléatoire ? heure d'été ?), licence UCI, 2-3 travaux récents, nom de Samir, lien du dépôt, figures K-Means à exporter du notebook 04, relecture des sections de Samir.
+- **Décisions :** article en LaTeX (choix de Fares), premier jet complet par Fares, puis Samir corrige et complète ses sections (03.4 modèles, 04 réglage, 05.1 à 05.4).
+- **Blocages / questions :** LaTeX n'est pas installé sur le PC de Fares, donc le document n'a pas été compilé : à compiler sur Overleaf (importer `docs/article/` et copier les figures dans `figures/`). Seule une vérification automatique (accolades, `_`) a été faite.
+- **Prochaine étape :** compiler sur Overleaf et corriger les éventuelles erreurs ; exporter les figures K-Means du notebook 04 ; lire l'article de Candanedo pour remplir les `\afaire` ; envoyer le premier jet à Samir.
+
 ## 2026-11-29 — Fares — démo : page « Résultats finaux (test) » (branche `partie-a`)
 - **Fait :**
   - Synchronisation avec le travail de Samir : `partie-a` et `main` mises à jour sur `origin/main` (PR #10, notebook 10). Branche distante `cafe3-heure-legale` supprimée (déjà entièrement fusionnée dans `main`).
