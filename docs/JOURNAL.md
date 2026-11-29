@@ -1,6 +1,17 @@
 # Journal de bord
 <!-- Une entrée par session, la plus récente en haut -->
 
+## 2026-11-29 — Samir — café 3 (ablations, branche `partie-b`)
+- **Fait :** nouveau `notebooks/06_ablations.ipynb`, validation uniquement, réglages de `best_params.json` gelés, XGBoost (final) et RandomForest (final). Résultats dans `results/ablations.csv` (16 lignes) et figure `results/figures/11_ablations.png`. Bruit de mesure : en changeant seulement la graine, la RMSE de XGBoost varie de 0,25 Wh.
+- **Résultats (RMSE XGBoost, référence 80,35 ; RandomForest 81,50) :**
+  1. **Cible `log1p`** (retour en Wh par `expm1`) : 82,17 (+1,8), mais MAE 42,6 → 35,5 (−17 %). Le modèle vise la conso typique et rate encore plus les pics. RandomForest : RMSE identique. **Rejeté** (critère RMSE).
+  2. **Historique ou capteurs** : sans l'historique 83,53 (+3,2 ; RandomForest +3,3) ; sans les 24 capteurs 80,37 (= ; RandomForest −0,9) ; sans les deux 85,27, soit le niveau de la baseline. **Réponse à la question de recherche : l'historique de conso (avec l'heure) compte, les capteurs n'apportent rien.**
+  3. **Sélection** (importance par permutation mesurée **à l'intérieur du train**, 80/20 avec purge, pour ne pas choisir sur la validation) : 13 variables sur 35 font mieux que `rv1` ; RMSE 80,27 (−0,08, dans le bruit). Même performance, modèle plus simple.
+  4. **Heure légale** (`heure_legale=True`) : 78,59 (−1,77 ; R² 0,205 → 0,240 ; RandomForest −2,33). Seule vraie amélioration ; gain surtout à 19-20 h (heure légale). Justifiée par le train seul (pic du soir 18 h → 17 h après le 27/03). Mais la baseline gagne autant (85,11 → 82,46) : l'avance de XGBoost passe de 5,6 % à 4,7 %.
+- **Décisions :** aucune décision figée seul. **Proposition pour Fares :** configuration finale avec l'heure légale ; retirer les capteurs en option (même erreur, plus simple). La combinaison retenue n'a pas été testée ensemble : à vérifier sur la validation avant l'évaluation unique sur le test.
+- **Blocages / questions :** à trancher avec Fares : (a) heure légale seule, ou heure légale + sans capteurs ; (b) faut-il refaire le réglage des hyperparamètres avec la configuration retenue, ou garder les réglages actuels (plus simple, pas de nouvelle recherche) ; (c) mettre à jour `app.py` en conséquence.
+- **Prochaine étape :** choisir la configuration finale avec Fares, la vérifier sur la validation, geler les résultats, puis évaluer **une seule fois** sur le test.
+
 ## 2026-11-29 — Fares — café 3 (option heure légale, branche `cafe3-heure-legale`)
 - **Fait :**
   - `src/config.py` : `CHANGEMENT_HEURE_ETE = 27/03/2016 02:00`.
