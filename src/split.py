@@ -7,14 +7,12 @@ dans le jeu suivant.
 
 import pandas as pd
 
-from src.features import HORIZON_STEPS, PAS
-
-HORIZON = HORIZON_STEPS * PAS  # 6 pas de 10 min = 1 h
+from src.config import HORIZON_DUREE  # 6 pas de 10 min = 1 h (défini dans src/config.py)
 
 
 def purge(part: pd.DataFrame, debut_suivant: pd.Timestamp) -> pd.DataFrame:
     """Garde seulement les lignes dont la cible (date + 1h) tombe AVANT le jeu suivant."""
-    return part[part["date"] + HORIZON < debut_suivant]
+    return part[part["date"] + HORIZON_DUREE < debut_suivant]
 
 
 def chrono_split(df: pd.DataFrame, train_frac: float = 0.70, val_frac: float = 0.15):
@@ -55,5 +53,5 @@ def check_no_overlap(train, val, test) -> None:
     assert train["date"].max() < val["date"].min(), "le train déborde sur la validation"
     assert val["date"].max() < test["date"].min(), "la validation déborde sur le test"
     # 2. Aucune cible ne « tombe » dans le jeu suivant (c'est le but de la purge)
-    assert (train["date"] + HORIZON).max() < val["date"].min(), "une cible du train est dans la validation"
-    assert (val["date"] + HORIZON).max() < test["date"].min(), "une cible de la validation est dans le test"
+    assert (train["date"] + HORIZON_DUREE).max() < val["date"].min(), "une cible du train est dans la validation"
+    assert (val["date"] + HORIZON_DUREE).max() < test["date"].min(), "une cible de la validation est dans le test"

@@ -11,10 +11,10 @@ les baselines de src/baselines.py en ont besoin.
 import numpy as np
 import pandas as pd
 
-PAS = pd.Timedelta(minutes=10)  # une ligne = 10 minutes
-STEPS_1H = 6                    # 1 h   = 6 pas de 10 min
+from src.config import HORIZON, PAS  # constantes communes : définies une seule fois
+
+STEPS_1H = 6                    # 1 h   = 6 pas de 10 min (taille des lags, pas l'horizon)
 STEPS_24H = 144                 # 24 h  = 144 pas de 10 min
-HORIZON_STEPS = STEPS_1H        # décision Café 1 : on prédit t+1h
 
 
 def check_regular_time(df: pd.DataFrame) -> None:
@@ -49,7 +49,7 @@ def add_lag_features(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
-def add_calendar_features(df: pd.DataFrame, horizon_steps: int = HORIZON_STEPS) -> pd.DataFrame:
+def add_calendar_features(df: pd.DataFrame, horizon_steps: int = HORIZON) -> pd.DataFrame:
     """Ajoute les variables calendrier de l'INSTANT PRÉDIT (t + horizon).
 
     Décision du 26/11 : on décrit l'instant que l'on cherche à prédire.
@@ -75,7 +75,7 @@ def add_calendar_features(df: pd.DataFrame, horizon_steps: int = HORIZON_STEPS) 
     return df
 
 
-def add_target(df: pd.DataFrame, horizon_steps: int = HORIZON_STEPS) -> pd.DataFrame:
+def add_target(df: pd.DataFrame, horizon_steps: int = HORIZON) -> pd.DataFrame:
     """Ajoute la cible : la conso à t + horizon (par défaut t+1h).
 
     C'est le SEUL endroit du projet où l'on a le droit d'écrire shift(-k).
@@ -90,6 +90,10 @@ LAG_COLS = ["lag_1h", "lag_24h", "rolling_1h"]
 CALENDAR_COLS = ["hour", "day_of_week", "is_weekend", "hour_sin", "hour_cos"]
 TARGET = "target"
 
+# Colonnes brutes retirées (café 2) : rv2 est une copie exacte de rv1 (vérifié dans le
+# notebook 01). On garde rv1 seule comme témoin de bruit ; rv2 n'apporterait rien de plus.
+DROP_COLS = ["rv2"]
+
 
 def build_features(df: pd.DataFrame) -> pd.DataFrame:
     """Chaîne complète : lags + calendrier + cible, puis suppression des lignes de bord.
@@ -97,6 +101,7 @@ def build_features(df: pd.DataFrame) -> pd.DataFrame:
     Renvoie un DataFrame sans NaN, trié par date, qui garde "date" et
     "Appliances" (utiles aux baselines et au split).
     """
+    df = df.drop(columns=DROP_COLS)  # rv2 = doublon de rv1
     df = add_lag_features(df)       # passé uniquement
     df = add_calendar_features(df)  # calendrier de t+1h (connu à l'avance)
     df = add_target(df)             # futur : uniquement la cible

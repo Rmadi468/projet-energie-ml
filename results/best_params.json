@@ -1,0 +1,25 @@
+{
+  "DecisionTree": {
+    "max_depth": 3,
+    "min_samples_leaf": 10
+  },
+  "KNN": {
+    "knn__n_neighbors": 150,
+    "knn__weights": "distance"
+  },
+  "SVR": {
+    "svr__C": 10,
+    "svr__epsilon": 20
+  },
+  "RandomForest": {
+    "max_depth": 6,
+    "max_features": 0.5,
+    "min_samples_leaf": 50
+  },
+  "XGBoost": {
+    "learning_rate": 0.03,
+    "max_depth": 2,
+    "min_child_weight": 10,
+    "n_estimators": 100
+  }
+}
