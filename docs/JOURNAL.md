@@ -391,11 +391,11 @@
   5. Variables redondantes : `T6` ≈ `T_out` (r = 0,97), humidités entre elles (0,85–0,90) → scaler dans un Pipeline pour KNN/SVR.
 - **Vérification rv1 == rv2 :** `(df["rv1"] == df["rv2"]).all()` → **True**. Les deux colonnes sont strictement identiques (une seule variable placebo, dupliquée), corrélation avec la cible ≈ −0,009 (bruit pur). On les garde comme témoins de sur-apprentissage.
 - **Répartition jusqu'au café 2 :**
-  - **Personne A (Fares) — branche `partie-a` :**
+  - **Fares — branche `partie-a` :**
     - `src/features.py` : variables calendrier (heure, jour, week-end), lags passés (t, t-1h, t-24h, moyenne glissante 1h) avec `shift()`, cible décalée t+1h, suppression des lignes vides
     - `src/split.py` : découpage chronologique 70/15/15
     - `notebooks/02_preprocessing.ipynb` qui les utilise et **vérifie** qu'aucune feature n'utilise d'information future
-  - **Personne B (Samir) — branche `partie-b` :**
+  - **Samir — branche `partie-b` :**
     - `src/evaluate.py` : MAE, RMSE, R², temps d'entraînement et de prédiction, sauvegarde dans `results/metrics.csv`
     - `notebooks/03_supervised.ipynb` avec les 2 baselines (persistance et moyenne par heure de la journée)
     - en attendant `src/features.py`, utiliser un split chronologique simple, à remplacer ensuite
@@ -403,7 +403,7 @@
 - **Prochaine étape :** chacun sur sa branche ; fusion au café 2 (29-30/11).
 
 ## 2026-11-25 — Fares — distance (EDA)
-- **Fait :** notebook `01_eda.ipynb` (chargement, qualité, sens des colonnes, cible, profils temporels, corrélations, conclusion) ; 4 figures dans `results/figures/` ; 20 notions ajoutées au LEXIQUE ; noms ajoutés dans CLAUDE.md (A = Fares, B = Samir).
+- **Fait :** notebook `01_eda.ipynb` (chargement, qualité, sens des colonnes, cible, profils temporels, corrélations, conclusion) ; 4 figures dans `results/figures/` ; 20 notions ajoutées au LEXIQUE ; noms ajoutés dans CLAUDE.md (Fares et Samir).
 - **Décisions :** les corrélations/autocorrélations de l'EDA sont calculées sur le train (70 %) uniquement, pour éviter une fuite. On garde les pics de consommation (vrais usages, pas des erreurs).
 - **Blocages / questions :** à discuter au Café 1 : entraîner sur `log1p(Appliances)` (ablation ?) ; encodage cyclique de l'heure ; garder ou retirer les variables redondantes (`T6`/`T_out`, humidités) ; ajout de variables de retard (lags, passé uniquement).
 - **Prochaine étape :** Café 1 (26-27/11) : présenter l'EDA à Samir, figer les 4 décisions ; puis notebook 02 (preprocessing).

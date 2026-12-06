@@ -1,6 +1,6 @@
 """Évaluation des modèles : métriques d'erreur (et bientôt temps + sauvegarde).
 
-Code commun (Personne B) : utilisé par les notebooks 03 et 05.
+Code commun (Samir) : utilisé par les notebooks 03 et 05.
 """
 
 import time

@@ -11,8 +11,8 @@ Planning et étapes : docs/ROADMAP.md. Historique et décisions : docs/JOURNAL.m
 
 
 ## Équipe et répartition
-- Personne A (Fares) : EDA, preprocessing, K-Means, démo Streamlit (notebooks 01, 02, 04, app/)
-- Personne B (Samir) : baselines, 5 modèles supervisés, comparaison, ablations (notebooks 03, 05, 07)
+- Fares : EDA, preprocessing, K-Means, démo Streamlit (notebooks 01, 02, 04, app/)
+- Samir : baselines, 5 modèles supervisés, comparaison, ablations (notebooks 03, 05, 07)
 - Ne jamais modifier le notebook de l'autre ; le code commun va dans src/.
 
 ## Décisions figées

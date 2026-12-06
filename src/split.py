@@ -1,4 +1,4 @@
-"""Découpage chronologique train / validation / test (code commun, Personne A).
+"""Découpage chronologique train / validation / test (code commun, Fares).
 
 Décisions : 70/15/15 dans l'ordre du temps, jamais de shuffle (Café 1) ;
 purge de 6 lignes à chaque frontière (26/11), car leur cible t+1h tombe

@@ -35,7 +35,7 @@
 - **Shuffle / split chronologique** — le shuffle mélange les lignes au hasard avant de découper ; le split chronologique coupe dans l'ordre du temps. — Shuffle interdit : il mettrait du futur dans le train et des voisins quasi identiques de chaque côté (fuite).
 - **Ablation** — retirer ou changer un seul élément (une feature, une transformation) pour mesurer son effet. — Prévue au café 3 : cible en log, retrait des lags, retrait des variables redondantes…
 
-## Notebook 03 — évaluation et baselines (Personne B)
+## Notebook 03 — évaluation et baselines (Samir)
 
 - **R² (coefficient de détermination)** — 1 − (erreur² du modèle) / (erreur² de « toujours prédire la moyenne »). 1 = parfait, 0 = pas mieux que la moyenne, < 0 = pire que la moyenne. — Note sans unité pour comparer nos modèles ; un R² de 1 est presque toujours un bug ou une fuite.
 - **Écart RMSE / MAE** — plus la RMSE dépasse la MAE, plus le modèle fait de grosses erreurs rares. — Avec nos pics de conso, ce rapport montre si un modèle rate les pics même s'il est bon au quotidien.
@@ -46,14 +46,14 @@
 - **Purge (gap) à la frontière** — retirer les dernières lignes d'un jeu dont la cible tombe dans la période du jeu suivant. — Avec un horizon de 1 h, les 6 dernières lignes du train ont une cible située dans la validation : on les retire (choix provisoire, à valider avec Fares).
 - **Double pénalité de la persistance** — quand un pic est court, la persistance le reproduit avec un retard égal à l'horizon : elle rate le pic quand il arrive puis en invente un quand il est fini. — Explique son R² négatif (−0,46) à t+1h sur la validation, malgré une forte autocorrélation à 10 min.
 
-## Notebook 02 — preprocessing et features (Personne A)
+## Notebook 02 — preprocessing et features (Fares)
 
 - **Lignes de bord (NaN de démarrage / de fin)** — les premières lignes n'ont pas de passé assez long pour un lag, les dernières n'ont pas de futur pour la cible : `shift()` y met des NaN. — Chez nous, `lag_24h` vide les 144 premières lignes (le 1er jour), `target` vide les 6 dernières. On supprime ces lignes, on ne les remplit pas : inventer une valeur serait faux, et la remplir avec le futur serait une fuite.
 - **Variables calendrier de l'instant prédit** — heure, jour de la semaine et week-end calculés à t+1h (l'instant qu'on cherche à prédire), pas à t. — Décision du 26/11. Ce n'est pas une fuite, car le calendrier est connu à l'avance. Exemple : dimanche 23:30 décrit lundi 00:30 (`is_weekend` = 0).
 - **Test du « futur modifié » (test de perturbation)** — on remplace toutes les mesures après une date T par des valeurs absurdes, on recalcule les features et on vérifie que celles des lignes ≤ T n'ont pas bougé. — C'est la preuve, dans le notebook 02, qu'aucune de nos 36 features n'utilise le futur. Seule la cible change (les 6 dernières lignes avant T), comme prévu.
 - **`assert`** — instruction Python qui arrête le programme avec un message si une condition est fausse. — Nos règles anti-fuite sont écrites en `assert` : si quelqu'un casse le code plus tard, le notebook s'arrête au lieu de donner des scores faussés.
 
-## Notebook 03 — les 5 modèles (Personne B, café 2)
+## Notebook 03 — les 5 modèles (Samir, café 2)
 
 - **Hyperparamètre / réglage par défaut** — un réglage choisi AVANT l'entraînement (profondeur d'un arbre, nombre de voisins…), par opposition aux paramètres que le modèle apprend lui-même. « Par défaut » = la valeur prévue par la bibliothèque. — Étape 2 : on part des défauts pour avoir un point de comparaison, puis on les règle à l'étape 4.
 - **Arbre de décision (DecisionTree)** — enchaîne des questions « feature > seuil ? » jusqu'à une feuille qui prédit la moyenne des cibles du train qui y tombent. — Sans limite de profondeur, il apprend le train par cœur : le pire modèle par défaut (R² −1,55 en validation).
@@ -78,14 +78,14 @@
 - **Tuning final / optimum confirmé** — après un 1er réglage dont le meilleur est au bord de la grille, on relance une grille poussée de ce côté. Si le meilleur retombe sur la même valeur, mais cette fois à l'autre bord, l'optimum est confirmé. — Section 9 du notebook 03 : confirmé pour RandomForest (profondeur 6), XGBoost (lr 0,03), SVR (C = 10). On s'arrête quand le gain devient minime, sinon on sur-ajuste le réglage à la CV.
 - **`min_child_weight` (XGBoost)** — taille minimale (en « poids », ≈ nombre de lignes pour une régression) qu'une feuille doit avoir pour être créée. — Comme `min_samples_leaf` pour les arbres de scikit-learn : empêche de créer des feuilles pour quelques lignes isolées (mémorisation). Valeur finale : 10.
 
-## Notebook 05 — analyse des erreurs (Personne B)
+## Notebook 05 — analyse des erreurs (Samir)
 
 - **Résidu** — réel − prédit pour une ligne. Positif = le modèle a sous-estimé (prédit trop bas), négatif = il a surestimé. — Sur nos pics, résidu moyen +214 Wh (le modèle prédit 149 pour 363 réels) ; sur la conso normale, −24 Wh (il prédit un peu trop haut).
 - **Analyse des erreurs** — découper l'erreur par heure, type de jour, niveau de conso… pour savoir OÙ et QUAND le modèle se trompe, pas seulement de combien. — Montre que 7,5 % des lignes (les pics > 200 Wh) font 76 % de l'erreur au carré. Se fait sur la validation, en observant seulement (on ne réajuste pas le modèle).
 - **Prédictions « écrasées » (compression vers la moyenne)** — un modèle qui ne sait pas quand un événement rare arrive prédit des valeurs proches du milieu : ses prédictions varient beaucoup moins que la réalité. — XGBoost final : prédictions entre 54 et 250 Wh (écart-type 45) pour une réalité entre 20 et 870 Wh (écart-type 90).
 - **Importance par permutation** — on mélange une colonne de la validation (on casse son lien avec la cible) et on mesure de combien l'erreur augmente. Grande hausse = colonne utile ; ≈ 0 = inutile ; < 0 = elle gênait plutôt. — Notre modèle utilise surtout la conso récente et l'heure ; capteurs ≈ 0 ; témoin `rv1` = 0 (il n'a pas appris le bruit).
 
-## Notebook 04 — K-Means (Personne A)
+## Notebook 04 — K-Means (Fares)
 
 - **Apprentissage non supervisé** — apprendre sans réponse connue : l'algorithme cherche seul une structure dans les données (des groupes, par exemple). — Le notebook 04 n'utilise pas la cible : on regroupe des journées, on ne prédit rien.
 - **Clustering** — partitionner des individus en groupes (*clusters*) : ressemblants à l'intérieur d'un groupe, différents d'un groupe à l'autre. Analogie : trier un tas de chaussettes dépareillées sans savoir combien de paires il y a. — Nos individus sont des jours, décrits par leur courbe de consommation sur 24 h.
@@ -114,7 +114,7 @@
 - **Ablation** — changer un seul ingrédient d'une méthode (et rien d'autre) pour mesurer ce qu'il apporte. — Notebook 04 : on a remplacé la normalisation par colonne par une normalisation par ligne, avec le même K-Means. Côté supervisé, le `log1p` de la cible sera une autre ablation.
 - **Normalisation par ligne (forme vs niveau)** — on divise chaque individu par sa propre moyenne : deux jours de même forme mais de niveaux différents deviennent identiques. Analogie : comparer des silhouettes ramenées à la même taille. — Elle confirme que le contraste « journée active / journée tournée vers le soir » est une vraie forme (26 des 28 jours « chargés » s'y retrouvent), mais ses métriques sont moins bonnes (silhouette 0,15) : on garde la normalisation par colonne.
 
-## Démo Streamlit (Personne A)
+## Démo Streamlit (Fares)
 
 - **Streamlit** — bibliothèque Python qui transforme un script en page web interactive (`st.title`, `st.slider`, `st.line_chart`…), sans HTML. À chaque clic, le script est relancé de haut en bas. Analogie : un notebook qui se réexécute tout seul, avec des boutons à la place des cellules. — C'est notre démonstration (livrable du sujet) : `streamlit run app/app.py`.
 - **`@st.cache_data`** — garde en mémoire le résultat d'une fonction pour ne pas le recalculer à chaque relance du script. — Sans lui, les 19 735 lignes seraient rechargées à chaque clic. Plus tard, il servira aussi pour les modèles (`@st.cache_resource`).
@@ -137,12 +137,12 @@
 - **Biais (résidu moyen)** — la moyenne de « réel − prédit ». Proche de 0 : le modèle se trompe autant dans les deux sens. Positif : il sous-estime en moyenne. — Jours chargés : +21 Wh avec le modèle de référence (notebook 06), +24 Wh avec le modèle final (notebook 09) : le modèle prédit trop bas, il colle au profil moyen.
 - **Étiquette de diagnostic (connue a posteriori)** — une information calculée après coup (ici, à partir de la conso de toute la journée). Elle sert à analyser les erreurs, mais elle ne peut pas servir de variable d'entrée, car elle n'est pas connue au moment de prédire. — Le type de jour du K-Means, dans l'analyse des erreurs du notebook 06.
 
-## Café 3 — reproductibilité (Personne B)
+## Café 3 — reproductibilité (Samir)
 
 - **Nombre de threads fixe (`XGB_N_JOBS = 1`)** — au lieu de `n_jobs=-1` (« autant de threads que de cœurs », donc différent sur chaque PC), on impose une valeur constante. Analogie : additionner une longue liste à 1 personne ou à 16 personnes qui se partagent les morceaux ; le total est le même en théorie, mais les arrondis diffèrent selon le découpage. — Sur le PC de Samir, le XGBoost final donne une RMSE de 80,20 à 80,37 selon `n_jobs`, et toujours la même avec une valeur fixe. 1 thread : ordre de calcul unique, coût ≈ 0,3 s.
 - **Tolérance relative (`np.isclose(a, b, rtol=1e-2)`)** — vérifie que deux nombres sont égaux « à 1 % près » au lieu d'exiger une égalité parfaite. — Même avec `n_jobs` fixé, un autre processeur ou une autre version de XGBoost décale les scores : MAE 42,58 chez Samir, 42,29 chez Fares (0,7 %). La tolérance, d'abord de 0,1 %, est passée à 1 %. La tolérance accepte ces arrondis mais attrape une vraie erreur (autre split, autres réglages, fuite). On l'applique à la MAE et à la RMSE, pas au R² : proche de 0,2, une tolérance *relative* serait pour lui bien plus sévère.
 
-## Notebook 07 — ablations (Personne B, café 3)
+## Notebook 07 — ablations (Samir, café 3)
 
 - **Réglages gelés** — pendant une ablation, on garde exactement les hyperparamètres du modèle de référence (`best_params.json`). Analogie : refaire la même recette avec le même four, en ne changeant qu'un ingrédient. — Sinon on ne saurait pas si l'écart vient de la chose testée ou du nouveau réglage. Limite : une variante réglée pour elle-même ferait peut-être un peu mieux.
 - **Bruit de mesure (bruit de graine)** — de combien un score bouge quand on ne change QUE la graine aléatoire. Un écart plus petit que ce bruit ne prouve rien. — XGBoost final, 10 graines : RMSE de 80,20 à 80,45, soit un bruit d'environ 0,25 Wh. « Sans les capteurs » (+0,01) et « sélection » (−0,08) sont dans le bruit ; « heure légale » (−1,77) est 7 fois au-dessus.
@@ -154,18 +154,18 @@
 - **Configuration retenue (tester les améliorations ENSEMBLE)** — après des ablations faites une par une, on vérifie la combinaison choisie, car deux bonnes idées séparées ne font pas toujours une bonne idée ensemble. — Heure légale + sans les 24 capteurs (`feature_columns(df, sans_capteurs=True)`, 11 colonnes) : RandomForest RMSE 78,01 / R² 0,251 (meilleur du projet), XGBoost 78,45 / 0,242. Le modèle n'a besoin que du compteur électrique et de l'heure.
 - **Versions fixées (`requirements.txt` avec `==`)** — on écrit la version exacte de chaque bibliothèque (`xgboost==3.2.0`) au lieu de son seul nom. Analogie : une recette qui précise la marque de levure, pour que le gâteau monte pareil chez tout le monde. — Sans versions fixées, Fares (xgboost 3.4.1) et Samir (3.2.0) n'obtenaient pas le même XGBoost. Après `pip install -r requirements.txt`, tout le monde a les mêmes outils.
 
-## Notebook 08 — modèle final et analyse de ses erreurs (Personne B, café 3)
+## Notebook 08 — modèle final et analyse de ses erreurs (Samir, café 3)
 
 - **Égalité entre deux modèles (départager sans tricher)** — quand deux modèles sont séparés par un écart bien plus petit que la variation d'un pli à l'autre, ils sont à égalité ; on applique alors la règle fixée à l'avance (ici : la validation croisée sur le train) plutôt que de prendre le meilleur sur la validation. — XGBoost 89,19 contre RandomForest 89,37 en CV (± 5,6), mais RandomForest devant sur la validation (78,01 contre 78,45). Règle appliquée : XGBoost.
 - **Fichier de configuration unique (`config_retenue.json`)** — la description du modèle final (données, colonnes, modèle, réglages) est écrite à un seul endroit, et tout le monde la relit au lieu de la recopier. — Le notebook 08 l'écrit ; `src/modele_final.py` la relit pour construire exactement le même modèle dans le notebook et dans la démo.
 - **Comparer « toutes choses égales par ailleurs »** — pour mesurer l'effet d'un changement, on compare deux versions qui ne diffèrent QUE par ce changement. — Nouveau et ancien XGBoost ont les mêmes réglages ; seule la configuration change. Gain surtout le soir (20 h : MAE 55,8 → 34,7, grâce à l'heure légale) ; les 10 pires erreurs (pics soudains) sont les mêmes.
 
-## Notebook 09 — K-Means et modèle final (Personne A, café 3)
+## Notebook 09 — K-Means et modèle final (Fares, café 3)
 
 - **Analyse par sous-groupe (ce que la moyenne cache)** — une métrique globale (un seul RMSE sur toute la validation) peut s'améliorer sans que chaque groupe progresse. On recalcule donc l'erreur groupe par groupe, sur les mêmes instants et avec les mêmes étiquettes, pour voir où se fait le gain. Analogie : la moyenne d'une classe monte, mais les élèves en difficulté n'ont pas progressé. — RMSE global 80,35 → 78,45, mais sur les jours chargés le rapport « chargé / ordinaire » reste à 2,1 et l'erreur de journée (8-17 h) ne bouge pas (≈ 195 Wh). Le gain vient du soir.
 - **Modèle de référence / modèle final** — le modèle de référence est le meilleur de la première démarche (notebook 03 : XGBoost, 35 colonnes) ; le modèle final est celui qu'on garde après les améliorations (notebook 08 : heure légale, 11 colonnes). On analyse chacun avec les MÊMES fonctions (`src/erreurs_jours.py`) pour pouvoir les comparer côte à côte. — Notebook 06 = référence, notebook 09 = final.
 
-## Notebook 10 — évaluation finale (Personne B, café 3)
+## Notebook 10 — évaluation finale (Samir, café 3)
 
 - **Réentraîner sur train + validation** — une fois tous les choix gelés, la validation n'a plus de rôle de juge : on l'ajoute à l'apprentissage, avec exactement les mêmes réglages. Analogie : avant le vrai examen, réviser aussi les examens blancs déjà corrigés. — 16 640 lignes au lieu de 13 703, dont les 3 semaines les plus récentes (même saison et même heure d'été que le test).
 - **Pas de retour en arrière après le test** — si on change quoi que ce soit après avoir vu le test, il devient une deuxième validation et il ne reste plus aucune mesure honnête. Analogie : refaire sa copie après avoir vu le corrigé. — Le modèle final reste XGBoost, choisi avant ; RandomForest, devant de 0,05 Wh sur le test, n'est pas rechoisi.
