@@ -1,0 +1,96 @@
+% Chapitre 3 — Analyse exploratoire (notebook 01, Fares)
+\chapter{Analyse exploratoire des données}
+\label{chap:eda}
+
+L'analyse exploratoire (\nb{01}) avait un but précis : comprendre la cible et ses liens avec
+les autres variables \emph{avant} de choisir les features et les modèles. Pour ne pas laisser
+la validation et le test influencer nos choix, \textbf{les corrélations ont été calculées sur
+la partie entraînement seulement} (les 70\,\% les plus anciens). Les statistiques descriptives
+de la cible portent sur tout le fichier : elles décrivent les données sans servir à entraîner
+ni à choisir un modèle.
+
+\section{Une cible très asymétrique}
+La consommation des appareils est le plus souvent faible, avec une longue queue de pics
+(figure~\ref{fig:distribution}) : médiane de \textbf{60~Wh}, moyenne de 98~Wh, maximum de
+1\,080~Wh, et environ \textbf{10\,\% de mesures au-dessus de 200~Wh}. L'asymétrie vaut 3,4 (elle
+tombe à 1,2 après passage au logarithme). La consommation est mesurée par paliers de
+10~Wh. Les pics sont de vrais usages (une machine qui tourne, un four allumé) et non des
+erreurs de mesure : \textbf{nous les gardons}. Ce sont eux, nous le verrons, qui rendent la
+prévision difficile.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.72\linewidth]{01_distribution_cible.png}
+  \caption{Distribution de la consommation des appareils : la plupart des mesures sont
+           faibles, avec une longue queue de pics.}
+  \label{fig:distribution}
+\end{figure}
+
+\section{Un fort rythme journalier}
+La consommation suit l'heure de la journée : environ 48~Wh vers 3\,h du matin et 190~Wh vers
+18\,h (figures~\ref{fig:semaine} et~\ref{fig:profils}). L'effet du jour de la semaine est, lui,
+faible. Une semaine typique montre une alternance régulière de nuits calmes et de pics
+d'activité, mais aussi des pics brutaux et isolés.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\linewidth]{02_une_semaine.png}
+  \caption{Une semaine de consommation : nuits calmes, activité en journée et pics brutaux.}
+  \label{fig:semaine}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.82\linewidth]{03_profils_heure_jour.png}
+  \caption{Consommation moyenne selon l'heure et le jour de la semaine.}
+  \label{fig:profils}
+\end{figure}
+
+\section{Des liens faibles avec les capteurs, un passé très informatif}
+Les corrélations linéaires entre la cible et les variables du fichier sont faibles : la plus
+forte est celle de \var{lights} ($r = 0{,}23$) ; les températures et humidités ont des
+corrélations encore plus faibles (figure~\ref{fig:correlations}). En revanche, la cible est
+fortement liée à \textbf{son propre passé} : son autocorrélation vaut 0,76 à dix minutes.
+Ce constat oriente la suite : les variables de retard (\emph{lags}) devraient être très
+utiles, et les capteurs peu.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.78\linewidth]{04_correlations_cible.png}
+  \caption{Corrélations des variables avec la cible (partie entraînement).}
+  \label{fig:correlations}
+\end{figure}
+
+\section{Des variables redondantes}
+Plusieurs variables se ressemblent beaucoup : \var{T6} (température extérieure côté nord) et
+\var{T\_out} ont une corrélation de 0,97, et les humidités sont très liées entre elles (0,85 à
+0,90). Cette redondance pèse sur les méthodes à base de distances (KNN, SVR, K-Means), qui
+devront être utilisées avec une normalisation.
+
+\section{Deux témoins de bruit identiques}
+Les auteurs ont ajouté deux variables aléatoires, \var{rv1} et \var{rv2}, pour tester les
+modèles. Nous avons vérifié qu'elles sont \textbf{strictement identiques}
+(\var{(df["rv1"] == df["rv2"]).all()} renvoie \var{True}) et sans lien avec la cible
+($r \approx -0{,}009$). Nous n'en gardons qu'une, \var{rv1}, comme \textbf{témoin de
+surapprentissage} : un modèle qui donnerait de l'importance à \var{rv1} aurait appris du bruit.
+
+\section{Synthèse}
+\begin{table}[H]
+  \centering
+  \begin{tabularx}{\linewidth}{lL}
+    \toprule
+    Constat & Conséquence pour la suite \\
+    \midrule
+    Cible asymétrique, pics de vrais usages & on garde les pics ; la cible $\log(1+y)$ sera
+                                              testée en ablation \\
+    Fort rythme journalier & variables de calendrier (heure, jour, week-end) \\
+    Forte autocorrélation & variables de retard (conso à $t$, $t-1$\,h, $t-24$\,h, moyenne
+                            glissante) \\
+    Liens faibles avec les capteurs & question de recherche : les capteurs servent-ils ? \\
+    Variables redondantes & normalisation dans un \var{Pipeline} pour KNN, SVR et K-Means \\
+    \var{rv1} $=$ \var{rv2} & on garde \var{rv1} seule, comme témoin de bruit \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Constats de l'analyse exploratoire et décisions qui en découlent.}
+  \label{tab:constats-eda}
+\end{table}

@@ -1,4 +1,4 @@
-"""Clustering des journées (notebook 04, Personne A) : fonctions communes.
+"""Clustering des journées (notebook 04, Fares) : fonctions communes.
 
 Utilisées par la démo Streamlit (page « Profils de journées »). Elles reprennent
 exactement les calculs du notebook 04 :

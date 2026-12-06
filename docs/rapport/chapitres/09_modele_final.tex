@@ -1,0 +1,143 @@
+% Chapitre 9 — Modèle final : choix et analyse de ses erreurs — notebook 08
+\chapter{Le modèle final}
+\label{chap:final}
+
+\section{Choisir le modèle final sans tricher}
+Dans le \nb{07}, Random Forest était devant XGBoost sur la validation. Mais si la validation
+sert à \textbf{choisir} puis à \textbf{noter}, elle sert deux fois. Le \nb{08} applique donc la
+même règle qu'au chapitre~\ref{chap:reference} : \textbf{la validation croisée temporelle sur
+l'entraînement décide}, avec les réglages de \var{best\_params.json} (pas de nouvelle
+recherche), dans la configuration retenue.
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{lccc}
+    \toprule
+    Modèle (configuration retenue) & RMSE CV (entraînement) & RMSE validation & $R^2$ validation \\
+    \midrule
+    \textbf{XGBoost}  & \textbf{89,19} ± 5,6 & 78,45 & 0,242 \\
+    Random Forest     & 89,37 ± 5,8 & \textbf{78,01} & \textbf{0,251} \\
+    KNN               & 91,77 ± 6,3 & 80,21 & 0,208 \\
+    Arbre de décision & 94,73 ± 8,3 & 82,11 & 0,170 \\
+    SVR               & 96,06 ± 7,3 & 83,15 & 0,149 \\
+    \midrule
+    \emph{Moyenne par heure (heure légale)} & --- & \emph{82,46} & \emph{0,163} \\
+    \bottomrule
+  \end{tabular}
+  \caption{Choix du modèle final dans la configuration retenue.}
+  \label{tab:choix-final}
+\end{table}
+
+\begin{itemize}
+  \item La validation croisée désigne XGBoost, la validation met Random Forest devant : c'est
+        une \textbf{égalité}. Les deux écarts (0,18~Wh en validation croisée, 0,44~Wh en
+        validation) sont minuscules par rapport aux variations d'un pli à l'autre
+        (± 5,6~Wh). Nous appliquons la règle fixée à l'avance : \textbf{le modèle final est
+        XGBoost}, Random Forest est quasi ex aequo.
+  \item Avantage pratique : c'est le même algorithme, avec les mêmes réglages, que le modèle de
+        référence. La comparaison des deux mesure donc \textbf{l'effet de la configuration
+        seule}.
+  \item \textbf{KNN fait un bond} (validation 83,70 $\rightarrow$ 80,21) : sans les 24 capteurs,
+        ses distances ne sont plus brouillées par des variables inutiles.
+  \item Quatre modèles sur cinq battent la baseline corrigée en RMSE ; le SVR non, mais il garde
+        la meilleure MAE (34,9~Wh).
+\end{itemize}
+
+\section{Un seul endroit décrit le modèle final}
+La configuration retenue est écrite \textbf{une seule fois}, par le \nb{08}, dans le fichier
+\var{results/config\_retenue.json}. Il contient l'heure légale, le retrait des capteurs, le
+modèle XGBoost, ses réglages, ses 11 colonnes et la façon dont il a été choisi. Le module \var{src/modele\_final.py} relit ce
+fichier et construit le modèle. Le \nb{08}, l'évaluation finale (\nb{10}) et la démonstration
+utilisent les mêmes fonctions : ils ont donc \textbf{exactement le même modèle}, sans recopie à la
+main.
+\begin{lstlisting}[language=Python]
+config = charger_config()            # results/config_retenue.json
+df, X_cols = donnees_config(config)  # heure légale + 11 colonnes
+modele = modele_retenu(config)       # XGBoost réglé, non entraîné
+\end{lstlisting}
+
+\section{Analyse des erreurs du modèle final}
+Le \nb{08} reprend le plan du \nb{05} et compare le modèle final à l'ancien modèle de
+référence (même algorithme, mêmes réglages, 35 variables) et à la baseline en heure légale.
+
+\begin{table}[H]
+  \centering
+  \begin{tabular}{lrrr}
+    \toprule
+    Validation & MAE & RMSE & $R^2$ \\
+    \midrule
+    \textbf{XGBoost final (heure légale, 11 variables)} & \textbf{40,8} & \textbf{78,45} & \textbf{0,242} \\
+    XGBoost de référence (35 variables)       & 42,6 & 80,35 & 0,205 \\
+    Baseline moyenne par heure (heure légale) & 46,4 & 82,46 & 0,163 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Modèle final, modèle de référence et baseline (validation).}
+  \label{tab:final-vs-ref}
+\end{table}
+
+\paragraph{Ce qui s'est amélioré.}
+\begin{itemize}
+  \item \textbf{Le soir}, grâce à l'heure légale : à 20\,h, la MAE passe de 55,8 à 34,7~Wh ; à
+        19\,h, de 99,7 à 82,8 ; à 22\,h, de 28,1 à 19,1 (figure~\ref{fig:erreur-heure-final}).
+        Ailleurs dans la journée, les deux modèles sont presque identiques.
+  \item \textbf{La conso normale} ($\leq 200$~Wh) : MAE 26,9 contre 28,6 (baseline : 32,4).
+  \item \textbf{La simplicité} : 11 variables au lieu de 35. Le modèle final bat l'ancien
+        \textbf{19 jours sur 22}, et la baseline 16 jours sur 22 (figure~\ref{fig:erreur-jour-final}).
+  \item \textbf{L'heure compte davantage} : \var{hour\_sin} et \var{hour\_cos} totalisent
+        5,5~Wh d'importance (3,3 pour l'ancien modèle) ; l'heure légale la rend plus
+        informative (figure~\ref{fig:importance-final}).
+\end{itemize}
+
+\paragraph{Ce qui n'a pas changé.}
+\begin{itemize}
+  \item \textbf{Les pics} : 7,5\,\% des instants, mais \textbf{78\,\%} de l'erreur au carré ; MAE
+        sur les pics de 213~Wh (214 pour l'ancien modèle). \textbf{Les dix pires erreurs sont
+        exactement les mêmes} que pour l'ancien modèle : des pics soudains que rien n'annonce.
+  \item \textbf{Des prédictions toujours « écrasées »} : de 52 à 256~Wh (écart-type 41,5~Wh,
+        contre 90~Wh pour le réel ; figure~\ref{fig:predit-reel-final}).
+  \item \textbf{Le week-end} : presque aucun gain sur la baseline (MAE 45,0 contre 45,4), contre
+        un gain net en semaine (39,4 contre 46,8).
+\end{itemize}
+
+\encadre{\textbf{Un constat honnête : le soir, la baseline corrigée fait aussi bien ou mieux}
+que le modèle (20\,h : 29,6 contre 34,7~Wh ; 22\,h : 14,9 contre 19,1). Une fois l'heure
+corrigée, la simple moyenne par heure connaît très bien le rythme du soir. L'apport réel du
+modèle est \textbf{en journée}, de 8\,h à 17\,h (jusqu'à $-34$\,\% d'erreur à 11\,h : MAE 70,5
+contre 106,8), et en semaine.}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\linewidth]{14_final_erreur_par_heure.png}
+  \caption{MAE selon l'heure légale de l'instant prédit (validation) : modèle de référence
+           (35 variables), baseline en heure légale et modèle final.}
+  \label{fig:erreur-heure-final}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \begin{minipage}{0.46\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{13_final_predit_vs_reel.png}
+    \caption{Prédit contre réel (modèle final, validation).}
+    \label{fig:predit-reel-final}
+  \end{minipage}\hfill
+  \begin{minipage}{0.5\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{16_final_importance.png}
+    \caption{Importance par permutation (modèle final, validation). Le témoin \var{rv1}
+             (en gris) a une importance nulle.}
+    \label{fig:importance-final}
+  \end{minipage}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\linewidth]{15_final_erreur_par_jour.png}
+  \caption{MAE de chaque jour de la validation : ancien modèle, baseline et modèle final.}
+  \label{fig:erreur-jour-final}
+\end{figure}
+
+Importance par permutation du modèle final : \var{rolling\_1h} +4,55~Wh, \var{hour\_sin} +3,22,
+\var{hour\_cos} +2,27, \var{Appliances} +1,66, \var{lag\_1h} +0,84, \var{hour} +0,36,
+\var{lag\_24h} +0,13 ; \var{lights}, \var{is\_weekend} et \var{rv1} : 0.

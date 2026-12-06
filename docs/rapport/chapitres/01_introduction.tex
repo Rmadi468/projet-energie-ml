@@ -1,0 +1,96 @@
+% Chapitre 1 — Introduction
+\chapter{Introduction}
+\label{chap:intro}
+
+\section{Contexte}
+Les bâtiments résidentiels représentent une part importante de la consommation
+d'électricité, et les appareils (électroménager, multimédia, cuisson) en sont la partie la
+plus liée au comportement des occupants. Savoir prévoir cette consommation à court terme
+permet par exemple de décaler un usage vers une heure plus favorable, de dimensionner un
+stockage d'énergie ou de détecter une consommation anormale \cite{amasyali2018review}. C'est
+aussi une tâche difficile : une partie de la consommation dépend de décisions humaines
+(lancer une machine, préparer un repas) que les capteurs d'un logement ne voient pas.
+
+\section{Sujet et problématique}
+Nous traitons le Sujet~2 du projet IDS4 : \emph{prévoir la consommation énergétique d'un
+bâtiment et distinguer des profils de consommation}. Concrètement, nous nous plaçons à un
+instant~$t$ et nous prédisons la consommation des appareils (colonne \var{Appliances}, en Wh
+par pas de dix minutes) à l'instant $t + 1$\,h, en n'utilisant \textbf{que ce qui est connu à
+l'instant~$t$}. C'est une vraie situation de prévision : à 17\,h, on veut savoir ce que la
+maison consommera à 18\,h.
+
+\paragraph{Objectifs.}
+\begin{enumerate}
+  \item Construire un protocole d'évaluation \textbf{sans fuite} d'information du futur vers le
+        passé, adapté à des données temporelles.
+  \item Comparer, sur les mêmes partitions et avec le même protocole, deux baselines et cinq
+        modèles de régression (arbre de décision, $k$ plus proches voisins, SVR, Random
+        Forest, XGBoost), en erreur, en temps de calcul et en interprétabilité.
+  \item Regrouper les journées par K-Means pour décrire des profils de consommation, et
+        examiner leur lien avec la difficulté de la prévision.
+  \item Identifier une limite et proposer une amélioration, mesurée par des ablations.
+\end{enumerate}
+
+\noindent\textbf{Question de recherche.}\par
+\encadre{Pour une prévision à une heure, \textbf{d'où vient l'information utile} : de
+l'historique de consommation et du calendrier, ou des capteurs d'ambiance (températures,
+humidités, météo) qui composent l'essentiel du jeu de données ?}
+
+\section{Contributions}
+\begin{itemize}
+  \item Un protocole chronologique complet : purge des frontières, validation croisée
+        temporelle, test lu une seule fois (avec un test « à blanc » et un verrou), et un
+        test de fuite par « futur modifié ».
+  \item Une étude d'ablation qui répond à la question de recherche : les 24 capteurs peuvent
+        être retirés sans perte, l'historique ne le peut pas.
+  \item La découverte que les horodatages du jeu de données ne passent pas à l'heure d'été,
+        et la correction correspondante, qui est la seule amélioration nette.
+  \item Deux analyses K-Means complémentaires (sur la forme des journées, puis sur le contexte
+        \emph{sans} la consommation) et leur croisement avec les erreurs des modèles.
+  \item Un travail reproductible : code commun dans \var{src/}, versions fixées, résultats
+        contrôlés automatiquement, et une démonstration Streamlit.
+\end{itemize}
+
+\section{Organisation du travail en binôme}
+Le projet a été mené à deux, avec une répartition claire et un dépôt Git commun.
+\begin{table}[H]
+  \centering
+  \begin{tabularx}{\linewidth}{lL}
+    \toprule
+    Membre & Travail principal \\
+    \midrule
+    Fares Rmedi & Analyse exploratoire, préparation des données (features, découpage),
+                      K-Means (parties A et B), croisement K-Means $\times$ erreurs, démo
+                      Streamlit --- notebooks 01, 02, 04, 06, 09 et \var{app/} \\
+    Mohamed Samir Berrached & Fonctions d'évaluation, baselines, 5 modèles supervisés,
+                      réglage, analyse des erreurs, ablations, modèle final, évaluation
+                      finale --- notebooks 03, 05, 07, 08, 10 \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Répartition du travail.}
+  \label{tab:repartition}
+\end{table}
+
+Chaque membre travaillait sur sa propre branche Git (\var{partie-a}, \var{partie-b}) ; le
+travail était réuni dans la branche principale par des \emph{pull requests}, lors de
+rencontres régulières (« cafés ») où les décisions communes étaient prises et notées. Le
+code partagé (chargement, features, découpage, évaluation, modèle final)
+est dans le dossier \var{src/} : un notebook ne recopie jamais le code d'un autre, il
+l'importe. Un journal de bord a tracé chaque session : ce qui a été fait, les décisions, les
+blocages.
+
+\section{Outils}
+Python~3.11, pandas, NumPy, scikit-learn~1.9.1 \cite{pedregosa2011scikit}, XGBoost~3.2.0
+\cite{chen2016xgboost}, Matplotlib, Jupyter et Streamlit (démonstration). Les versions exactes
+sont fixées dans \var{requirements.txt} (section~\ref{sec:repro}).
+
+\section{Plan du rapport}
+Le chapitre~\ref{chap:donnees} présente le jeu de données et les travaux connexes, le
+chapitre~\ref{chap:eda} l'analyse exploratoire et le chapitre~\ref{chap:prep} la préparation
+des données. Le chapitre~\ref{chap:methodo} décrit la méthodologie supervisée. Les
+chapitres~\ref{chap:reference} à~\ref{chap:final} suivent l'ordre de notre démarche : modèles
+de référence, analyse de leurs erreurs, ablations, modèle final. Le
+chapitre~\ref{chap:kmeans} est consacré à K-Means, le chapitre~\ref{chap:test} à l'évaluation
+finale sur le test et le chapitre~\ref{chap:repro} à la reproductibilité et à la démonstration.
+Nous terminons par une discussion (chapitre~\ref{chap:discussion}) et une conclusion
+(chapitre~\ref{chap:conclusion}).

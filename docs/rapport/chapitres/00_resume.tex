@@ -1,0 +1,42 @@
+% Résumé du rapport
+\chapter*{Résumé}
+\addcontentsline{toc}{chapter}{Résumé}
+
+Ce rapport présente l'ensemble de notre projet de Machine Learning (IDS4, Sujet~2) : prévoir,
+\textbf{une heure à l'avance}, la consommation des appareils électriques d'un logement, à partir
+du jeu de données public \emph{Appliances Energy Prediction} (UCI). Ce jeu contient 19\,735
+mesures prises toutes les dix minutes, entre janvier et mai 2016, dans une maison basse
+consommation en Belgique.
+
+\paragraph{Démarche.} Nous avons construit un protocole qui respecte l'ordre du temps et
+interdit toute fuite d'information du futur vers le passé : découpage chronologique
+70/15/15 avec purge des frontières, réglage des hyperparamètres par validation croisée
+temporelle sur l'entraînement seulement, et une évaluation \textbf{unique} sur le test, après
+le gel de toute la configuration. Nous comparons cinq modèles de régression (arbre de
+décision, KNN, SVR, Random Forest, XGBoost) à deux baselines (persistance et moyenne par
+heure). Nous complétons cette étude supervisée par deux analyses K-Means des journées.
+
+\paragraph{Résultats.} Le modèle final, XGBoost, obtient sur le test une MAE de
+\textbf{39,0~Wh}, une RMSE de \textbf{76,6~Wh} et un $R^2$ de \textbf{0,29}. Il bat la meilleure
+baseline de 8,7\,\% en RMSE et de 15\,\% en MAE, à égalité avec Random Forest. Les scores de
+validation se confirment sur le test, avec le même classement des modèles.
+
+\paragraph{Ce que nous avons appris.} (1)~Des ablations répondent à notre question de
+recherche : l'information utile vient de \textbf{l'historique de consommation et de l'heure},
+pas des 24 capteurs de température, d'humidité et de météo, que l'on peut retirer sans perte.
+(2)~Nous avons découvert que les horodatages du jeu de données \textbf{ne passent pas à l'heure
+d'été} ; recalculer l'heure en heure légale est la seule amélioration nette que nous ayons
+obtenue. (3)~K-Means distingue des « jours ordinaires » et des « jours chargés en journée »,
+deux fois plus difficiles à prévoir, et montre que la météo n'explique pas la consommation.
+L'essentiel de l'erreur restante vient de \textbf{pics soudains} liés au comportement des
+habitants, que rien n'annonce une heure avant.
+
+\paragraph{Organisation du rapport.} Contrairement à un article court, ce rapport décrit
+chaque étape dans l'ordre où nous l'avons faite, avec les choix, les chiffres, les erreurs
+rencontrées et la façon dont nous les avons corrigées. Chaque résultat renvoie au notebook
+qui le produit (dossier \var{notebooks/} du dépôt) et à son fichier de résultats
+(\var{results/}).
+
+\paragraph{Mots-clés :} prévision de la consommation, séries temporelles, régression,
+XGBoost, Random Forest, K-Means, fuite de données, ablation, reproductibilité.
+\clearpage

@@ -1,0 +1,120 @@
+% Chapitre 4 — Préparation des données (notebook 02, src/features.py, src/split.py)
+\chapter{Préparation des données}
+\label{chap:prep}
+
+La préparation est entièrement codée dans des fonctions communes (\var{src/features.py},
+\var{src/split.py}, \var{src/config.py}) et vérifiée dans le \nb{02}. Tous les notebooks
+utilisent ainsi \textbf{exactement le même tableau} et le même découpage.
+
+\section{Tâche, cible et horizon}
+Il s'agit d'une tâche de \textbf{régression}. La cible est la consommation brute des appareils
+six pas de dix minutes plus tard, soit une heure :
+\[
+  y_t = \var{Appliances}_{t+6}.
+\]
+Nous gardons la cible brute ; une version logarithmique est testée en ablation
+(chapitre~\ref{chap:ablations}).
+
+\paragraph{Une seule définition de l'horizon.} Au début du projet, l'horizon était écrit à
+trois endroits différents. Pour éviter qu'un jour l'un change sans les autres, toutes les
+constantes communes sont définies \textbf{une seule fois} dans \var{src/config.py} et importées
+partout :
+\begin{lstlisting}[language=Python]
+PAS = pd.Timedelta(minutes=10)   # une ligne = 10 minutes
+HORIZON = 6                      # 6 pas = t + 1 h
+HORIZON_DUREE = HORIZON * PAS    # le même horizon en durée (calculs de dates)
+PURGE = HORIZON                  # lignes retirées à chaque frontière du découpage
+RANDOM_STATE = 42                # graine unique du projet
+\end{lstlisting}
+
+\section{Les variables explicatives}
+\paragraph{La règle d'or anti-fuite.} Un décalage \var{shift(k)} avec $k > 0$ regarde le
+\textbf{passé} : il est autorisé pour les features. Un décalage \var{shift(-k)} regarde le
+\textbf{futur} : il est réservé à la cible, et c'est le seul endroit du projet où il apparaît.
+Avant chaque décalage, on vérifie que les lignes sont triées et espacées d'exactement dix
+minutes : sinon, « 6 lignes avant » ne voudrait plus dire « une heure avant ».
+
+\begin{table}[H]
+  \centering
+  \begin{tabularx}{\linewidth}{lLr}
+    \toprule
+    Famille & Variables & Nombre \\
+    \midrule
+    Historique de conso & \var{Appliances} (conso à $t$), \var{lag\_1h} (à $t - 1$\,h),
+                          \var{lag\_24h} (la veille à la même heure), \var{rolling\_1h}
+                          (moyenne de la dernière heure, $t$ compris) & 4 \\
+    Calendrier de l'instant prédit & \var{hour}, \var{day\_of\_week}, \var{is\_weekend},
+                          \var{hour\_sin}, \var{hour\_cos} (calculés à $t + 1$\,h) & 5 \\
+    Éclairage & \var{lights} & 1 \\
+    Capteurs d'ambiance & 9 températures, 9 humidités, 6 variables météo & 24 \\
+    Témoin de bruit & \var{rv1} & 1 \\
+    \midrule
+    \textbf{Total} & & \textbf{35} \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Les 35 variables de la configuration de départ.}
+  \label{tab:features}
+\end{table}
+
+\paragraph{Le calendrier est celui de l'instant prédit.} À 17:00, on prédit 18:00 : les
+variables d'heure, de jour et de week-end décrivent donc 18:00. Ce n'est pas une fuite, car le
+calendrier est connu à l'avance (on sait à 17:00 qu'il sera 18:00 dans une heure) : aucune
+\emph{mesure} du futur n'est utilisée.
+
+\paragraph{Encodage cyclique de l'heure.} Pour un modèle, l'heure 23 et l'heure 0 semblent
+très éloignées, alors qu'elles sont voisines. On place donc l'heure sur un cercle, comme le
+cadran d'une montre :
+\[
+  \var{hour\_sin} = \sin\!\left(\frac{2\pi \cdot \text{heure}}{24}\right), \qquad
+  \var{hour\_cos} = \cos\!\left(\frac{2\pi \cdot \text{heure}}{24}\right).
+\]
+
+\paragraph{Lignes supprimées.} Les 144 premières lignes (premier jour, sans \var{lag\_24h}) et
+les 6 dernières (dernière heure, sans cible) sont \textbf{supprimées} plutôt que remplies :
+les remplir inventerait des valeurs, voire utiliserait le futur. Il reste \textbf{19\,585
+lignes} sans valeur manquante.
+
+\section{Vérification de l'absence de fuite}
+En plus de vérifier la date de chaque colonne (chaque lag a été contrôlé \emph{par date}, pas
+par position), le \nb{02} fait un \textbf{test du « futur modifié »} : toutes les mesures
+postérieures à un instant $T$ sont remplacées par une valeur absurde (9\,999), puis les
+features sont recalculées. Résultat : les 35 variables restent identiques avant~$T$ ; seules
+les six cibles de la dernière heure changent, comme attendu. Aucune feature n'utilise donc
+d'information postérieure à~$t$.
+
+\section{Le découpage chronologique}
+\label{sec:split}
+Les données sont coupées \textbf{dans l'ordre du temps, sans mélange} : 70\,\% pour
+l'entraînement, 15\,\% pour la validation et 15\,\% pour le test (tableau~\ref{tab:split}).
+Mélanger les lignes reviendrait à entraîner le modèle sur des données de mai pour prédire
+avril, c'est-à-dire à tricher avec le futur.
+
+\paragraph{La purge.} Comme la cible est une heure plus tard, les six dernières lignes de
+l'entraînement auraient leur cible dans la validation. Par exemple, si la validation commence
+à 17:00, la ligne de 16:10 a pour cible la conso de 17:10, qui fait déjà partie de la
+validation. Ces six lignes sont donc retirées à chaque frontière (entraînement/validation et
+validation/test). Des \var{assert} vérifient automatiquement que les périodes ne se
+chevauchent pas et qu'aucune cible ne tombe dans le jeu suivant.
+
+\begin{table}[H]
+  \centering
+  \begin{tabular}{lrrl}
+    \toprule
+    Partie & Lignes avant purge & Lignes & Période (2016) \\
+    \midrule
+    Entraînement & 13\,709 & 13\,703 & 12/01 17:00 $\rightarrow$ 16/04 20:40 \\
+    Validation   &  2\,937 &  2\,931 & 16/04 21:50 $\rightarrow$ 07/05 06:10 \\
+    Test         &  2\,939 &  2\,939 & 07/05 07:20 $\rightarrow$ 27/05 17:00 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Découpage chronologique 70/15/15, avec une purge de 6 lignes à chaque frontière.}
+  \label{tab:split}
+\end{table}
+
+\paragraph{Rôle de chaque partie.} Analogie de l'examen : l'entraînement, ce sont les exercices
+du cours ; la validation, ce sont les examens blancs (comparer les modèles, choisir) ; le test,
+c'est le vrai examen, passé \textbf{une seule fois} à la fin. Les notebooks de modélisation
+(03, 05, 06, 07, 08, 09) n'utilisent que l'entraînement et la validation ; le test n'est lu
+que dans le \nb{10}, après le gel de la configuration. Les analyses exploratoires (EDA et
+K-Means, \nb{01} et \nb{04}) décrivent l'ensemble des données, sans entraîner ni choisir
+aucun modèle de prévision.

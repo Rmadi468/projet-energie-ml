@@ -1,0 +1,132 @@
+% Chapitre 7 — Analyse des erreurs du modèle de référence — notebook 05
+\chapter{Analyse des erreurs du modèle de référence}
+\label{chap:erreurs}
+
+Connaître la RMSE ne suffit pas : il faut savoir \textbf{où et quand} le modèle se trompe. Le
+\nb{05} analyse les erreurs de XGBoost (35 variables, réglage final) sur la validation, en
+\textbf{observant seulement} : on ne réajuste pas le modèle en fonction de ce qu'on voit, sinon
+la validation ne serait plus un juge honnête. Convention : \textbf{résidu = réel $-$ prédit} ;
+un résidu positif signifie que le modèle a sous-estimé.
+
+\section{Des prédictions « écrasées » vers le milieu}
+Les prédictions vont de 54 à 250~Wh, alors que la vraie consommation va de 20 à 870~Wh
+(écart-type de 45~Wh contre 90~Wh). Sur la figure~\ref{fig:predit-reel}, aucun point ne
+dépasse environ 250~Wh : le modèle ne prédit \textbf{jamais} un vrai pic.
+Comme il ne sait pas \emph{quand} un pic va arriver, il « se couvre » en prédisant un peu plus
+haut tout le temps : c'est le compromis que favorise la RMSE.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.55\linewidth]{06_predit_vs_reel.png}
+  \caption{Prédit contre réel (XGBoost de référence, validation). Un modèle parfait mettrait
+           tous les points sur la diagonale.}
+  \label{fig:predit-reel}
+\end{figure}
+
+\section{Les pics font l'essentiel de l'erreur}
+\begin{table}[H]
+  \centering
+  \begin{tabular}{lrr}
+    \toprule
+    & Conso normale ($\leq 200$~Wh) & Pics ($> 200$~Wh) \\
+    \midrule
+    Instants & 2\,711 (92,5\,\%) & 220 (7,5\,\%) \\
+    Conso réelle moyenne & 70,0~Wh & 363,4~Wh \\
+    Prédiction moyenne & 93,6~Wh & 149,1~Wh \\
+    MAE du modèle (baseline) & 28,6 (32,8) & 214,4 (232,3) \\
+    Résidu moyen & $-23{,}6$~Wh & $+214{,}3$~Wh \\
+    \textbf{Part de l'erreur au carré} & 24,1\,\% & \textbf{75,9\,\%} \\
+    \bottomrule
+  \end{tabular}
+  \caption{Pics contre consommation normale (validation).}
+  \label{tab:pics-reference}
+\end{table}
+
+Les pics ne représentent que \textbf{7,5\,\% des instants mais 76\,\% de l'erreur au carré},
+donc de la RMSE. Sur ces pics, le modèle prédit en moyenne 149~Wh pour une conso réelle de
+363~Wh. Sur la conso normale, il surestime un peu (94~Wh prédits pour 70 réels), mais fait
+quand même mieux que la baseline.
+
+\section{Les pires erreurs sont des pics soudains}
+\begin{table}[H]
+  \centering
+  \begin{tabular}{lrrrr}
+    \toprule
+    Instant prédit & Conso à $t$ & Réel à $t+1$\,h & Prédit & Baseline \\
+    \midrule
+    29/04 11:40 &  30 & 780 &  75 & 138 \\
+    22/04 17:50 & 120 & 870 & 216 & 145 \\
+    30/04 10:00 & 260 & 840 & 193 & 125 \\
+    22/04 09:00 &  70 & 720 & 150 & 114 \\
+    06/05 07:30 & 110 & 670 & 105 &  71 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Les cinq pires erreurs du modèle de référence (Wh, validation).}
+  \label{tab:pires-reference}
+\end{table}
+Le 29/04, la conso était de \textbf{30~Wh} à 10:40 et de \textbf{780~Wh} une heure plus tard :
+aucune information disponible à $t$ ne pouvait l'annoncer.
+
+\section{Selon l'heure, le type de jour et le jour}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\linewidth]{07_erreur_par_heure.png}
+  \caption{MAE selon l'heure de l'instant prédit : modèle de référence et baseline.}
+  \label{fig:erreur-heure-ref}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{Selon l'heure} (figure~\ref{fig:erreur-heure-ref}) : le gain est net en
+        milieu de journée, environ $-25$\,\% d'erreur à 10\,h (MAE 72,0 contre 96,1) et à
+        12\,h (63,0 contre 83,9). Il est presque nul aux heures de pics (17\,h : 113,5 contre
+        119,7 ; 18\,h : 99,7 contre 101,2) et le modèle fait légèrement pire que la baseline
+        à 0\,h, 6--7\,h, 19\,h et 23\,h.
+  \item \textbf{Semaine contre week-end} : en semaine, MAE 41,3 contre 48,3 pour la baseline ;
+        le week-end, 46,1 contre 46,2, donc presque aucun gain. Les week-ends sont plus
+        irréguliers.
+  \item \textbf{Jour par jour} (figure~\ref{fig:erreur-jour-ref}) : le modèle fait mieux que la
+        baseline \textbf{16 jours sur 22}. Les jours les plus ratés (22/04, 30/04, 29/04) sont
+        ceux des plus gros pics.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\linewidth]{08_erreur_par_jour.png}
+  \caption{MAE de chaque jour de la validation : modèle de référence et baseline.}
+  \label{fig:erreur-jour-ref}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{09_xgboost_semaine.png}
+  \caption{Première semaine de validation : réel, XGBoost de référence et baseline. Le modèle
+           suit le rythme de la journée mais pas les pics.}
+  \label{fig:xgb-semaine}
+\end{figure}
+
+\section{Quelles variables le modèle utilise-t-il vraiment ?}
+\paragraph{Importance par permutation.} On mélange une colonne de la validation (ce qui casse
+son lien avec la cible) et on mesure de combien la RMSE augmente ; on répète dix fois. Une
+forte hausse signifie une colonne utile, une hausse nulle une colonne inutile.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.62\linewidth]{10_importance_permutation.png}
+  \caption{Importance par permutation (modèle de référence, validation).}
+  \label{fig:importance-ref}
+\end{figure}
+
+Le modèle utilise presque uniquement la \textbf{conso récente} (\var{rolling\_1h} : +3,67~Wh,
+\var{Appliances} : +0,59, \var{lag\_1h} : +0,40) et \textbf{l'heure} (\var{hour\_cos} : +2,79,
+\var{hour\_sin} : +1,85, \var{hour} : +0,09). Les capteurs et la météo ont une importance
+nulle, voire très légèrement négative. \textbf{Le témoin \var{rv1} a une importance de 0} : le
+modèle n'a pas appris le bruit.
+
+\section{Les pistes qui en sortent}
+Cette analyse a produit les hypothèses testées au chapitre suivant :
+\begin{enumerate}
+  \item les capteurs semblent inutiles : \textbf{les retirer} ne devrait pas dégrader le modèle ;
+  \item les pics dominent la RMSE : une \textbf{cible en logarithme} pourrait aider ;
+  \item le modèle ne gagne rien autour du pic du soir (17--19\,h) : pourquoi ? (Nous verrons
+        que c'est lié à l'heure d'été.)
+\end{enumerate}

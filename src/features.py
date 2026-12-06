@@ -1,4 +1,4 @@
-"""Construction des features et de la cible (code commun, Personne A).
+"""Construction des features et de la cible (code commun, Fares).
 
 Règle d'or anti-fuite :
   - shift(k) avec k > 0  -> on regarde le PASSÉ  -> autorisé pour les features

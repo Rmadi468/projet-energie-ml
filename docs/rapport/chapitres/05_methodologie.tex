@@ -1,0 +1,112 @@
+% Chapitre 5 — Méthodologie supervisée
+\chapter{Méthodologie supervisée}
+\label{chap:methodo}
+
+\section{Deux baselines}
+Avant de juger un modèle, il faut une référence simple à battre : un modèle compliqué qui ne
+fait pas mieux qu'une règle de bon sens ne sert à rien.
+\begin{itemize}
+  \item \textbf{Persistance} : « dans une heure, ce sera comme maintenant »,
+        $\hat{y}_{t} = \var{Appliances}_t$. Elle n'apprend rien.
+  \item \textbf{Moyenne par heure} : on prédit la consommation moyenne observée, dans
+        l'entraînement, à l'heure de l'instant prédit. Son « apprentissage » est une simple
+        table heure $\rightarrow$ moyenne, calculée sur l'entraînement uniquement.
+\end{itemize}
+Les deux baselines sont écrites comme des modèles scikit-learn, avec une méthode
+\var{fit} et une méthode \var{predict} (\var{src/baselines.py}). Elles passent ainsi par
+\textbf{exactement le même code d'évaluation} que les vrais modèles, ce qui rend la comparaison
+équitable.
+
+\section{Les cinq modèles}
+\begin{itemize}
+  \item \textbf{Arbre de décision} \cite{breiman1984classification} : une suite de questions
+        sur les variables (« \var{rolling\_1h} $> 85$ ? »), comme un jeu des « 20 questions » ;
+        chaque feuille prédit la moyenne des exemples qu'elle contient. Lisible, mais il
+        surapprend facilement.
+  \item \textbf{$k$ plus proches voisins (KNN)} \cite{cover1967nearest} : on cherche dans
+        l'entraînement les $k$ situations qui ressemblent le plus à la situation actuelle, et on
+        fait la moyenne de ce qui s'est passé une heure après.
+  \item \textbf{Régression à vecteurs de support (SVR, noyau RBF)} \cite{drucker1997support} :
+        une fonction lisse qui ignore les erreurs plus petites qu'une marge $\varepsilon$
+        (le « tube de tolérance ») ; le paramètre $C$ règle la sévérité envers les erreurs plus
+        grandes.
+  \item \textbf{Random Forest} \cite{breiman2001random} : la moyenne de nombreux arbres, chacun
+        appris sur un échantillon et des variables tirés au hasard. Moyenner réduit la
+        mémorisation d'un arbre seul.
+  \item \textbf{XGBoost} \cite{chen2016xgboost} : des arbres peu profonds appris \emph{en série},
+        chacun corrigeant les erreurs des précédents (\emph{boosting}).
+\end{itemize}
+
+\paragraph{Normalisation dans un Pipeline.} KNN et SVR reposent sur des distances : sans mise à
+l'échelle, la pression (environ 750) écraserait la température (environ 20). Ils sont donc
+placés dans un \var{Pipeline} avec un \var{StandardScaler}. Le Pipeline garantit que le scaler
+calcule sa moyenne et son écart-type \textbf{pendant le \var{fit}, donc sur l'entraînement
+seulement} ; la validation est ensuite transformée avec ces statistiques. Ajuster le scaler sur
+tout le tableau aurait fait entrer des informations de la validation dans l'entraînement (une
+fuite). Les arbres n'ont pas besoin de normalisation : un seuil ne dépend pas de l'échelle.
+
+\section{Métriques}
+Pour $n$ instants, avec $y_i$ la vraie consommation et $\hat{y}_i$ la prédiction :
+\[
+  \text{MAE} = \frac{1}{n}\sum_{i=1}^{n} |y_i - \hat{y}_i|, \qquad
+  \text{RMSE} = \sqrt{\frac{1}{n}\sum_{i=1}^{n} (y_i - \hat{y}_i)^2}, \qquad
+  R^2 = 1 - \frac{\sum_i (y_i - \hat{y}_i)^2}{\sum_i (y_i - \bar{y})^2}.
+\]
+\begin{itemize}
+  \item La \textbf{MAE} est l'erreur moyenne en Wh, facile à expliquer.
+  \item La \textbf{RMSE} met les erreurs au carré : les gros ratés (les pics) pèsent beaucoup.
+  \item Le \textbf{$R^2$} compare le modèle à « prédire toujours la moyenne » : 0 = pas mieux
+        que la moyenne, 1 = parfait, négatif = pire que la moyenne.
+\end{itemize}
+Nous mesurons aussi le \textbf{temps d'entraînement} et le \textbf{temps de prédiction}. La
+fonction commune \var{evaluate\_model} (\var{src/evaluate.py}) entraîne un modèle sur
+l'entraînement, prédit sur le jeu évalué, chronomètre les deux et calcule les trois
+métriques ; \var{save\_results} enregistre la ligne dans \var{results/metrics.csv} (une ligne
+par modèle et par jeu, sans doublon si l'on relance).
+
+\paragraph{Critère de choix : la RMSE.} Nous choisissons les réglages et les modèles avec la
+RMSE, pas la MAE. La MAE récompense un modèle « prudent » qui prédit presque toujours la
+consommation typique (environ 60~Wh) et ignore les pics ; la RMSE punit les pics ratés et va
+dans le même sens que le $R^2$. Ce choix a été validé par les deux membres du binôme.
+
+\section{Réglage des hyperparamètres par validation croisée temporelle}
+\label{sec:tss}
+Régler les hyperparamètres directement sur la validation finirait par choisir le réglage qui
+a eu de la chance sur ces trois semaines-là. Le test, lui, est interdit. Nous faisons donc des
+« examens blancs » \textbf{à l'intérieur de l'entraînement} avec \var{TimeSeriesSplit} : cinq
+plis chronologiques dont l'entraînement grandit et dont le contrôle porte toujours sur la
+période suivante (tableau~\ref{tab:plis}). Une validation croisée classique, qui mélange les
+lignes, serait une fuite. Un écart de six lignes (\var{gap = PURGE}) sépare l'entraînement et
+le contrôle de chaque pli, comme la purge du découpage principal, et le scaler, placé dans le
+Pipeline, est réappris sur chaque pli.
+
+\begin{table}[H]
+  \centering
+  \begin{tabular}{crrl}
+    \toprule
+    Pli & Entraînement (lignes) & Contrôle (lignes) & Période de contrôle \\
+    \midrule
+    1 &  2\,282 & 2\,283 & 28/01 $\rightarrow$ 13/02 \\
+    2 &  4\,565 & 2\,283 & 13/02 $\rightarrow$ 29/02 \\
+    3 &  6\,848 & 2\,283 & 29/02 $\rightarrow$ 16/03 \\
+    4 &  9\,131 & 2\,283 & 16/03 $\rightarrow$ 01/04 \\
+    5 & 11\,414 & 2\,283 & 01/04 $\rightarrow$ 16/04 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Les cinq plis de \var{TimeSeriesSplit} à l'intérieur de l'entraînement.}
+  \label{tab:plis}
+\end{table}
+
+La recherche se fait par grille (\var{GridSearchCV}, critère RMSE), avec de \textbf{petites
+grilles} (6 à 24 combinaisons par modèle) guidées par le diagnostic de surapprentissage
+(section~\ref{sec:surapprentissage}).
+
+\paragraph{La lenteur du SVR.} Le SVR est le modèle le plus lent : un entraînement sur tout
+l'entraînement prend 21~s avec $C = 10$, 30~s avec $C = 100$ et 133~s avec $C = 1\,000$. Nous
+avons (1)~parallélisé la recherche (\var{n\_jobs=-1} : 16 entraînements à la fois, même
+résultat), (2)~plafonné $C$ à 300 et (3)~testé une marge $\varepsilon$ plus large, qui réduit le
+nombre de vecteurs de support.
+
+\paragraph{Choix du meilleur modèle.} Parmi les cinq modèles réglés, le meilleur est celui
+qui a la plus petite RMSE de \textbf{validation croisée}. La validation ne sert qu'à confirmer :
+elle ne choisit pas.
