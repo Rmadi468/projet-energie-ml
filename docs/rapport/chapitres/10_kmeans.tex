@@ -1,0 +1,172 @@
+% Chapitre 10 — K-Means — notebooks 04, 06, 09 (Fares)
+\chapter{Profils de journées par K-Means}
+\label{chap:kmeans}
+
+Le sujet demande une étude non supervisée avec K-Means, évaluée \textbf{séparément} des modèles
+supervisés (inertie, silhouette, Davies--Bouldin, stabilité, interprétation). Nous avons mené
+deux études complémentaires (\nb{04}), puis croisé les groupes obtenus avec les erreurs des
+modèles (\nb{06} et \nb{09}).
+
+\section{Méthode commune}
+Nous retirons les deux jours incomplets (11/01 et 27/05) et gardons \textbf{136 jours complets}.
+Les deux études suivent la même méthode : normalisation par colonne (\var{StandardScaler}),
+K-Means \cite{lloyd1982least} avec initialisation \emph{k-means++} \cite{arthur2007kmeans},
+\var{n\_init} = 10 et \var{random\_state} = 42, $K$ de 2 à 8, puis choix de $K$ par l'inertie
+(méthode du coude), la silhouette, l'indice de Davies--Bouldin, la stabilité et
+l'interprétation. Les fonctions sont communes (\var{src/clustering.py}).
+
+\paragraph{Stabilité.} Un bon découpage ne doit pas dépendre du hasard. Nous comparons les
+découpages obtenus avec 20 valeurs de \var{random\_state}, puis sur 50 sous-échantillons de
+80\,\% des jours, à l'aide de l'indice de Rand ajusté (ARI : 1 = découpages identiques) et de
+l'indice de Jaccard par groupe. Les groupes sont \textbf{nommés d'après leurs caractéristiques}
+(niveau de conso, température\ldots), jamais d'après leur numéro, qui est arbitraire.
+
+\section{Partie A : les formes de consommation}
+Chaque jour est décrit par son \textbf{profil de 24 consommations horaires moyennes}. La cible
+$t + 1$\,h n'est pas utilisée. La normalisation par colonne est indispensable : sans elle, les
+heures de journée, très variables (écart-type d'environ 112~Wh à 11\,h), écraseraient les heures
+de nuit (environ 7~Wh à 4\,h).
+
+\paragraph{Choix de $K$.} L'inertie ne présente pas de coude net
+(figure~\ref{fig:kmeans-criteres}). La silhouette préfère $K = 2$, Davies--Bouldin $K = 3$ ; les
+deux éliminent $K \geq 4$, et à partir de $K = 5$ apparaissent des groupes d'un seul jour. La
+stabilité départage : $K = 2$ donne le même découpage pour les 20 graines (ARI minimum 1,00)
+et un ARI médian de 1,00 sur les sous-échantillons, contre 0,77 pour $K = 3$. \textbf{Nous
+retenons $K = 2$} :
+\begin{itemize}
+  \item \textbf{« jour ordinaire »} (108 jours, environ 85~Wh en moyenne) : un seul pic, le soir
+        vers 18\,h ;
+  \item \textbf{« jour chargé en journée »} (28 jours, environ 145~Wh) : une consommation élevée
+        de 8\,h à 18\,h avec un pic vers 11\,h, signe probable d'une présence à la maison.
+\end{itemize}
+Ce n'est pas une opposition semaine/week-end : chaque groupe contient 28\,\% de week-ends, comme
+l'ensemble des jours. Avec $K = 3$, un groupe « soirée prolongée » apparaît, mais il est
+fragile (Jaccard 0,62, dissous dans 46\,\% des sous-échantillons) : nous le présentons comme une
+tendance, pas comme un type de journée (figure~\ref{fig:kmeans-jours}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\linewidth]{20_kmeans_coude_silhouette.png}
+  \caption{Partie A : inertie et silhouette selon $K$. Pas de coude net ; la silhouette est la
+           plus haute pour $K = 2$ et s'effondre dès $K = 4$.}
+  \label{fig:kmeans-criteres}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{21_kmeans_jours_types.png}
+  \caption{Jour type de chaque groupe (centres ramenés en Wh). À gauche, $K = 2$ : « jour
+           ordinaire » (108 jours) et « jour chargé en journée » (28 jours). À droite, $K = 3$ :
+           le groupe chargé est conservé (27 jours) et un petit groupe « soirée prolongée »
+           (17 jours) apparaît.}
+  \label{fig:kmeans-jours}
+\end{figure}
+
+\paragraph{Ablation de la normalisation.} En normalisant chaque jour par sa propre moyenne
+(forme sans niveau), on obtient une « journée tournée vers le soir » et une « journée active »,
+mais avec de moins bons critères (silhouette 0,15, Davies--Bouldin 2,20, stabilité minimale
+0,14). Nous gardons la normalisation par colonne. Cette ablation confirme que le contraste
+principal porte sur le \emph{moment} de la consommation, le niveau suivant.
+
+\section{Partie B : les types de temps, sans la consommation}
+\label{sec:kmeans-b}
+Le sujet demande d'examiner le lien entre les groupes et la cible \emph{sans utiliser cette
+cible pour entraîner K-Means}. Comme les profils de la partie A sont construits à partir de
+\var{Appliances}, nous ajoutons un second K-Means sur des variables journalières qui n'en
+dépendent pas. Les 25 variables de contexte étant très redondantes (11 températures avec une
+corrélation absolue moyenne de 0,81), chaque famille est résumée par sa moyenne :
+\textbf{8 variables} (température et humidité intérieures, température et humidité extérieures,
+pression, vent, visibilité, éclairage), avec une corrélation absolue moyenne de 0,27. La
+consommation n'est regardée qu'\emph{après} le clustering.
+
+Le coude est net à $K = 3$, qui a aussi le meilleur Davies--Bouldin et reste stable
+(tableau~\ref{tab:kmeans}). Les groupes sont interprétables : « hiver gris et venteux »
+(37 jours, humidité extérieure 87\,\%, vent 5,8~m/s, pression basse), « printemps doux »
+(51 jours, 12~°C dehors, avril--mai) et « froid sec et calme » (48 jours, 3,8~°C, pression
+haute, de janvier à avril). Avec $K = 2$, le découpage ne faisait que séparer l'hiver du
+printemps (ARI de 0,70 avec deux blocs du calendrier).
+
+\begin{table}[H]
+  \centering
+  \begin{tabular}{lcc}
+    \toprule
+    Critère & Partie A ($K = 2$) & Partie B ($K = 3$) \\
+    \midrule
+    Variables                     & 24 profils horaires & 8 variables de contexte \\
+    Taille des groupes (jours)    & 108 / 28 & 37 / 51 / 48 \\
+    Inertie expliquée             & 16\,\%   & 40\,\% \\
+    Silhouette                    & 0,26     & 0,22 \\
+    Davies--Bouldin               & 1,87     & 1,52 \\
+    ARI minimum (20 graines)      & 1,00     & 0,92 \\
+    ARI médian / min.\ (50 sous-échantillons) & 1,00 / 0,66 & 0,86 / 0,69 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Évaluation des deux K-Means (136 jours complets).}
+  \label{tab:kmeans}
+\end{table}
+
+\paragraph{La météo n'explique pas la consommation.} La consommation, regardée après coup, est
+presque la même dans les trois groupes (94,6, 99,5 et 98,5~Wh en moyenne). Pour neutraliser la
+saison, nous comparons les deux groupes d'hiver sur la même période (janvier à mars) : médianes
+de 96 et 92~Wh, test de Mann--Whitney \cite{mann1947test} $p = 0{,}38$. \textbf{Nous ne détectons
+pas d'effet du type de temps sur la consommation} (un effet modeste ne peut pas être exclu avec
+une quarantaine de jours par groupe). C'est cohérent avec les ablations : les capteurs
+n'aident pas la prévision. C'est aussi en comparant les profils horaires de ces groupes que le
+décalage de l'heure d'été est apparu : au « printemps doux », le pic du soir arrive une heure
+plus tôt (figure~\ref{fig:kmeans-contexte}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\linewidth]{22_kmeans_contexte_profils.png}
+  \caption{Partie B : consommation horaire moyenne des trois types de temps, formés sans la
+           consommation. Les courbes se superposent, sauf au « printemps doux », dont le pic du
+           soir arrive à 17\,h au lieu de 18\,h.}
+  \label{fig:kmeans-contexte}
+\end{figure}
+
+\section{Les erreurs de prévision selon le type de journée}
+Pour croiser les groupes et les erreurs des modèles sans fuite, le scaler et K-Means sont
+\textbf{réajustés sur les jours d'entraînement seulement}, puis les jours de validation sont
+rangés dans un groupe avec \var{predict} (\nb{06} et \nb{09}). La validation compte 17 jours
+ordinaires et 3 jours chargés.
+
+\begin{table}[H]
+  \centering
+  \begin{tabular}{lrrr}
+    \toprule
+    RMSE de validation (Wh) & Jours ordinaires & Jours chargés & Rapport \\
+    \midrule
+    Modèle de référence (35 variables) & 66,0 & 138,2 & 2,09 \\
+    Modèle final (11 variables)        & 63,9 & 136,3 & 2,13 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Erreur selon le type de journée (validation : 17 jours ordinaires, 3 jours chargés).}
+  \label{tab:types}
+\end{table}
+
+\begin{itemize}
+  \item Les jours chargés sont environ \textbf{deux fois plus difficiles} à prévoir, et ce n'est
+        pas qu'un effet d'échelle : l'erreur relative (MAE rapportée à la conso) vaut 57\,\%
+        contre 44\,\% pour le modèle de référence.
+  \item Le modèle de référence \textbf{sous-estime les jours chargés} (biais de +21~Wh) et
+        surestime un peu les jours ordinaires ($-10$~Wh) : il prédit un profil moyen, dominé
+        par les jours ordinaires de l'entraînement (73 contre 22). Sur les jours chargés, il ne
+        fait pas mieux que la moyenne par heure (MAE 80,5 contre 80,7).
+  \item Le \textbf{modèle final progresse un peu partout} (RMSE $-3{,}2$\,\% sur les jours
+        ordinaires, $-1{,}4$\,\% sur les jours chargés), mais \textbf{l'écart ne se réduit pas}.
+        Son gain vient surtout du soir (heure légale), alors que de 8\,h à 17\,h les jours chargés
+        restent autour de 195~Wh de RMSE avec les deux modèles. Sur ces jours, il sous-estime
+        toujours (biais +24~Wh) et ne bat pas la baseline en MAE (77,8 contre 76,7~Wh).
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\linewidth]{18_kmeans_reference_vs_final.png}
+  \caption{Erreur du modèle de référence et du modèle final selon le type de journée.}
+  \label{fig:types}
+\end{figure}
+
+\textbf{L'amélioration globale ne touche donc pas les journées les plus coûteuses.} Pour progresser
+sur ces journées, il faudrait une information sur la présence ou l'activité des habitants, que
+ce jeu de données ne contient pas. Ce résultat repose sur trois jours chargés seulement et doit
+être lu comme une tendance.

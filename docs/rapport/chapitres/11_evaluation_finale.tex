@@ -1,0 +1,119 @@
+% Chapitre 11 — Évaluation finale sur le test — notebook 10
+\chapter{Évaluation finale sur le test}
+\label{chap:test}
+
+Le \nb{10} est \textbf{le seul notebook du projet qui lit le test}, et il ne le fait qu'une fois,
+après le gel de toute la configuration (heure légale, 11 variables, réglages de
+\var{best\_params.json}, modèle final XGBoost).
+
+\section{Pourquoi réentraîner sur l'entraînement et la validation ?}
+La validation a fait son travail : elle a servi à \textbf{choisir} (réglages, configuration,
+modèle final), et ces choix sont gelés. On l'ajoute donc à l'apprentissage, avec exactement
+les mêmes réglages :
+\begin{itemize}
+  \item \textbf{plus de données} : 16\,640 lignes au lieu de 13\,703 ;
+  \item \textbf{des données plus récentes} (16/04 $\rightarrow$ 07/05), donc plus proches du test
+        (07/05 $\rightarrow$ 27/05) : même saison et même heure d'été. L'entraînement seul n'en
+        contenait que trois semaines ; avec la validation, le modèle en voit environ six.
+\end{itemize}
+Analogie : avant le vrai examen, l'élève révise aussi les examens blancs déjà corrigés ; il ne
+change pas sa méthode de travail (les réglages), il s'entraîne sur plus d'exemples. Les six
+lignes retirées entre l'entraînement et la validation sont remises (leur cible tombe dans la
+validation, qui fait maintenant partie de l'apprentissage) ; la purge avant le test est gardée.
+
+\section{Pourquoi on n'a pas le droit de revenir en arrière}
+Le test est notre \textbf{seule mesure honnête} de ce que le modèle ferait sur des données jamais
+vues. Si, après l'avoir regardé, on changeait quoi que ce soit (un réglage, une variable, ou le
+modèle final « parce qu'un autre fait mieux sur le test »), le test aurait servi à choisir : il
+deviendrait une deuxième validation, son score serait trop optimiste, et il ne resterait plus
+aucune mesure honnête. Nous avons pris trois précautions :
+\begin{enumerate}
+  \item \textbf{Un test « à blanc »} : avant la vraie exécution, le même code a été lancé avec la
+        validation à la place du test et l'entraînement seul pour apprendre. Il a retrouvé
+        \emph{exactement} les sept scores du \nb{08}. Le code était donc juste avant de lire le
+        test, et aucun bug n'a pu nous obliger à relancer.
+  \item \textbf{Une seule lecture du test} ; les commentaires ont ensuite été écrits sans
+        réexécuter le notebook.
+  \item \textbf{Un verrou} : au début du notebook, une empreinte (\emph{hash}) de
+        \var{config\_retenue.json} et de \var{best\_params.json} est comparée à celle du gel
+        (\var{3b3d0f4a692ae096}). Si la configuration change, le notebook s'arrête.
+\end{enumerate}
+
+\section{Résultats}
+\begin{table}[H]
+  \centering
+  \begin{tabular}{lrrrrr}
+    \toprule
+    Modèle & MAE & RMSE & $R^2$ & Entraîn.\ (s) & Prédiction (s) \\
+    \midrule
+    \textbf{XGBoost (modèle final)} & \textbf{39,0} & \textbf{76,64} & \textbf{0,290} & 1,95 & 0,005 \\
+    Random Forest     & 39,7 & 76,59 & 0,291 & 0,31 & 0,03 \\
+    KNN               & 37,7 & 78,08 & 0,263 & 0,04 & 0,60 \\
+    Arbre de décision & 42,9 & 80,32 & 0,220 & 0,04 & 0,001 \\
+    SVR               & 33,8 & 82,54 & 0,177 & 3,34 & 1,01 \\
+    \midrule
+    \emph{Moyenne par heure (heure légale)} & 46,1 & 83,92 & 0,149 & --- & --- \\
+    \emph{Persistance}                      & 46,4 & 101,81 & $-0{,}252$ & --- & --- \\
+    \bottomrule
+  \end{tabular}
+  \caption{Résultats sur le test (2\,939 instants, 07/05 $\rightarrow$ 27/05/2016), modèles
+           réentraînés sur l'entraînement et la validation (\var{results/test\_final.csv}).}
+  \label{tab:test}
+\end{table}
+
+\encadre{\textbf{Résultat final : XGBoost (heure légale, 11 variables) --- MAE 39,0~Wh, RMSE
+76,6~Wh, $R^2$ 0,29.} Il bat la meilleure baseline de \textbf{8,7\,\% en RMSE} et de
+\textbf{15\,\% en MAE} (et la persistance de 25\,\% en RMSE).}
+
+\section{Les scores tiennent-ils ?}
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{lrrrrcc}
+    \toprule
+    Modèle & RMSE val & RMSE test & Écart & $R^2$ val $\rightarrow$ test & Rang val & Rang test \\
+    \midrule
+    Random Forest     & 78,01 & 76,59 & $-1{,}43$ & 0,251 $\rightarrow$ 0,291 & 1 & 1 \\
+    XGBoost           & 78,45 & 76,64 & $-1{,}82$ & 0,242 $\rightarrow$ 0,290 & 2 & 2 \\
+    KNN               & 80,21 & 78,08 & $-2{,}13$ & 0,208 $\rightarrow$ 0,263 & 3 & 3 \\
+    Arbre de décision & 82,11 & 80,32 & $-1{,}79$ & 0,170 $\rightarrow$ 0,220 & 4 & 4 \\
+    SVR               & 83,15 & 82,54 & $-0{,}61$ & 0,149 $\rightarrow$ 0,177 & 6 & 5 \\
+    Moyenne par heure & 82,46 & 83,92 & $+1{,}46$ & 0,163 $\rightarrow$ 0,149 & 5 & 6 \\
+    Persistance       & 109,32 & 101,81 & $-7{,}51$ & $-0{,}472 \rightarrow -0{,}252$ & 7 & 7 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Validation (modèles appris sur l'entraînement) contre test (appris sur entraînement
+           + validation).}
+  \label{tab:val-test}
+\end{table}
+
+\begin{itemize}
+  \item \textbf{Les scores tiennent, et s'améliorent même un peu} : les cinq modèles font mieux
+        sur le test que sur la validation (RMSE $-0{,}6$ à $-2{,}1$~Wh). Nos choix n'avaient donc
+        pas été « sur-ajustés » à la validation. Explication probable : le modèle a appris sur
+        trois semaines de plus, les plus récentes.
+  \item \textbf{Le classement est le même} : Random Forest et XGBoost en tête (à 0,05~Wh l'un de
+        l'autre, une égalité), puis KNN et l'arbre de décision ; seuls le SVR et la baseline
+        échangent leurs places.
+  \item \textbf{Le modèle final reste XGBoost} : il a été choisi \emph{avant} le test, et Random
+        Forest n'est devant que de 0,05~Wh. On ne rechoisit pas sur le test.
+  \item \textbf{Tous les modèles battent la baseline corrigée en RMSE} (le SVR de justesse).
+  \item \textbf{La période du test ressemble à la validation} : même médiane (60~Wh), écart-type
+        de 91~Wh contre 90, un peu plus de pics (8,4\,\% contre 7,5\,\%). La baseline se dégrade
+        légèrement (82,46 $\rightarrow$ 83,92) : sa moyenne par heure mélange l'hiver et le
+        printemps et profite moins des données récentes.
+  \item \textbf{Temps} : tout s'entraîne en moins de 4~s sur 16\,640 lignes ; XGBoost prédit les
+        2\,939 instants en 5~ms. Le SVR reste le plus lent, et KNN s'entraîne vite mais prédit
+        lentement (il compare chaque instant à tout l'historique).
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{19_test_final.png}
+  \caption{RMSE et $R^2$ sur la validation et sur le test, pour chaque modèle : les scores
+           tiennent et le classement ne change pas.}
+  \label{fig:test}
+\end{figure}
+
+\paragraph{Les résultats sont gelés.} Toute nouvelle idée (réglage, variable) serait une piste
+pour la suite, pas une correction de ces chiffres.

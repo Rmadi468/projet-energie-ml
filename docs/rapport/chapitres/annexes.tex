@@ -1,0 +1,65 @@
+% Annexes
+\chapter{Fichiers de résultats}
+\label{ann:resultats}
+
+\begin{table}[H]
+  \centering
+  \begin{tabularx}{\linewidth}{lL}
+    \toprule
+    Fichier & Contenu \\
+    \midrule
+    \var{results/metrics.csv} & une ligne par modèle et par jeu (validation, entraînement) :
+                                 baselines, modèles par défaut, réglés, finaux, et configuration
+                                 retenue ; MAE, RMSE, $R^2$, temps \\
+    \var{results/best\_params.json} & réglages finaux des cinq modèles (\nb{03}) \\
+    \var{results/ablations.csv} & les 18 lignes des ablations (\nb{07}) \\
+    \var{results/config\_retenue.json} & description du modèle final (\nb{08}) \\
+    \var{results/test\_final.csv} & évaluation unique sur le test (\nb{10}) \\
+    \var{results/figures/} & les 22 figures produites par les notebooks, numérotées dans l'ordre de la démarche \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Les fichiers de résultats du dépôt.}
+\end{table}
+
+\chapter{Décisions du projet}
+\label{ann:decisions}
+Les décisions communes, prises lors de nos rencontres et notées dans \var{CLAUDE.md} :
+\begin{enumerate}
+  \item Cible : \var{Appliances} brute ; le logarithme est testé en ablation.
+  \item Horizon : $t + 1$\,h, soit 6 pas de 10 minutes (cible = \var{Appliances.shift(-6)}).
+  \item Découpage chronologique 70/15/15, jamais de mélange ; réglage par \var{TimeSeriesSplit}.
+  \item Variables : capteurs, calendrier et historique de consommation (conso à $t$, $t - 1$\,h,
+        $t - 24$\,h, moyenne glissante sur une heure).
+  \item Purge : 6 lignes retirées à chaque frontière du découpage.
+  \item Variables de calendrier calculées à $t + 1$\,h, l'instant prédit.
+  \item Constantes communes définies une seule fois dans \var{src/config.py}.
+  \item \var{rv1} et \var{rv2} étant identiques, seule \var{rv1} est gardée (35 variables).
+  \item Reproductibilité : XGBoost sur un nombre fixe de threads (\var{XGB\_N\_JOBS = 1}),
+        versions fixées, contrôles de métriques avec une tolérance de 1\,\%.
+  \item Configuration retenue : heure légale et retrait des 24 capteurs (11 variables) ; modèle
+        final choisi par validation croisée : XGBoost.
+  \item Résultats gelés après l'évaluation unique sur le test.
+\end{enumerate}
+
+\chapter{Petit glossaire}
+\label{ann:glossaire}
+\begin{description}[style=nextline]
+  \item[Fuite de données] utiliser, pour entraîner ou choisir, une information qui ne serait pas
+        disponible au moment de la prévision (le futur, ou les données qui servent à noter).
+  \item[Purge] retrait des lignes dont la cible tombe dans le jeu suivant du découpage.
+  \item[Baseline] modèle de référence très simple, qu'un vrai modèle doit battre.
+  \item[Surapprentissage] le modèle apprend l'entraînement par cœur et généralise mal.
+  \item[Sous-apprentissage] le modèle est trop simple ou trop contraint et n'apprend même pas
+        l'entraînement.
+  \item[Validation croisée temporelle] plusieurs « examens blancs » à l'intérieur de
+        l'entraînement, chacun prédisant la période qui suit celle sur laquelle il apprend.
+  \item[Ablation] changer une seule chose à la fois pour mesurer son effet.
+  \item[Importance par permutation] hausse de l'erreur quand on mélange une colonne : mesure de
+        ce que le modèle utilise vraiment.
+  \item[Heure légale] l'heure des horloges des habitants (+1\,h après le passage à l'heure
+        d'été), par opposition à l'heure des horodatages du jeu de données.
+  \item[Silhouette, Davies--Bouldin] critères de qualité d'un découpage K-Means : groupes
+        compacts et bien séparés.
+  \item[ARI] indice de Rand ajusté : 1 si deux découpages sont identiques, environ 0 s'ils ne
+        se ressemblent pas plus que par hasard.
+\end{description}

@@ -1,0 +1,236 @@
+% Chapitre 8 — Ablations — notebook 07
+\chapter{Ablations : d'où vient l'information ?}
+\label{chap:ablations}
+
+\section{Principe}
+Une \textbf{ablation} consiste à changer \textbf{une seule chose à la fois} et à mesurer l'effet.
+Analogie : pour savoir ce qu'apporte le sucre dans un gâteau, on refait la même recette sans le
+sucre ; si l'on changeait aussi la farine et le four, on ne saurait plus à quoi attribuer la
+différence. Dans le \nb{07} :
+\begin{itemize}
+  \item les réglages de \var{best\_params.json} sont \textbf{gelés} ; seule la chose testée change ;
+  \item chaque ablation est faite sur les \textbf{deux meilleurs modèles}, XGBoost et Random
+        Forest : une conclusion qui vaut pour les deux est plus solide ;
+  \item tout est mesuré sur la validation ; les résultats sont dans \var{results/ablations.csv}.
+\end{itemize}
+
+\paragraph{Le bruit de mesure.} XGBoost tire au hasard 80\,\% des lignes et des colonnes pour
+chaque arbre. En ne changeant \textbf{que la graine aléatoire} (10 graines), sa RMSE varie de
+80,20 à 80,45~Wh (écart-type 0,07). \textbf{Un écart de moins de 0,25~Wh n'est donc pas un vrai
+effet}, comme une balance qui affiche 70,1 puis 70,3~kg sans que l'on ait changé de poids.
+
+\section{Ablation 1 : cible en logarithme}
+Le modèle apprend $\log(1 + y)$ au lieu de $y$, ce qui « rapproche » les pics du reste
+($60 \rightarrow 4{,}1$ ; $600 \rightarrow 6{,}4$). Les métriques doivent rester \textbf{en Wh} :
+\var{TransformedTargetRegressor} apprend sur $\log(1+y)$ et renvoie $\exp(\hat{z}) - 1$.
+
+\begin{table}[H]
+  \centering
+  \begin{tabular}{lrrr}
+    \toprule
+    Modèle & MAE réf.\ $\rightarrow$ log & RMSE réf.\ $\rightarrow$ log & $R^2$ réf.\ $\rightarrow$ log \\
+    \midrule
+    XGBoost       & 42,6 $\rightarrow$ \textbf{35,5} & 80,35 $\rightarrow$ 82,17 (+1,82) & 0,205 $\rightarrow$ 0,169 \\
+    Random Forest & 43,8 $\rightarrow$ \textbf{36,2} & 81,50 $\rightarrow$ 81,51 (=) & 0,182 $\rightarrow$ 0,182 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Ablation 1 : cible brute contre cible $\log(1+y)$ (validation).}
+  \label{tab:abl-log}
+\end{table}
+
+\textbf{La MAE s'améliore beaucoup ($-17$\,\%), la RMSE non.} En logarithme, le modèle vise la
+consommation « typique » : sa prédiction médiane passe de 79 à 65~Wh (la vraie médiane est
+60~Wh), ce qui fait baisser la MAE. Mais il sous-estime encore plus les pics (149
+$\rightarrow$ 113~Wh en moyenne, pour 363~Wh réels), et la RMSE le punit. Notre critère étant
+la RMSE, \textbf{le logarithme est rejeté}. Il serait un bon choix si l'on voulait surtout être
+juste « la plupart du temps ».
+
+\section{Ablation 2 : historique ou capteurs ? (question de recherche)}
+Les 35 variables sont rangées en familles : l'\textbf{historique} de consommation (4 variables :
+\var{Appliances}, \var{lag\_1h}, \var{lag\_24h}, \var{rolling\_1h}), les \textbf{capteurs}
+d'ambiance (24 variables : températures et humidités des pièces, météo), et 7 variables
+toujours gardées (calendrier, \var{lights}, \var{rv1}). \var{lights} est une mesure de
+consommation (l'éclairage), pas un capteur d'ambiance.
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{lrcc}
+    \toprule
+    Variante & Variables & XGBoost (RMSE / $R^2$) & Random Forest (RMSE / $R^2$) \\
+    \midrule
+    Tout (référence)                  & 35 & 80,35 / 0,205 & 81,50 / 0,182 \\
+    Sans l'historique                 & 31 & 83,53 / 0,141 (\textbf{+3,18}) & 84,76 / 0,115 (\textbf{+3,26}) \\
+    Sans les capteurs                 & 11 & 80,37 / 0,205 (+0,01) & 80,59 / 0,200 ($-0{,}91$) \\
+    Sans les deux (calendrier seul)   &  7 & 85,27 / 0,105 (+4,92) & 86,52 / 0,078 (+5,02) \\
+    \midrule
+    \emph{Baseline moyenne par heure} & --- & \emph{85,11 / 0,108} & \\
+    \bottomrule
+  \end{tabular}
+  \caption{Ablation 2 : historique de consommation contre capteurs d'ambiance (validation).}
+  \label{tab:abl-familles}
+\end{table}
+
+\encadre{\textbf{Réponse à la question de recherche : c'est l'historique de consommation (avec
+l'heure) qui porte l'information, pas les capteurs.}}
+\begin{itemize}
+  \item \textbf{Sans l'historique}, les deux modèles perdent environ 3~Wh de RMSE (douze fois le
+        bruit) et un tiers de leur $R^2$ : savoir si la maison est « active » en ce moment est
+        l'information la plus utile pour prédire l'heure suivante.
+  \item \textbf{Sans les 24 capteurs, rien ne change} pour XGBoost (+0,01~Wh, bien en dessous du
+        bruit), et Random Forest s'améliore même : les capteurs, qui changent avec la saison,
+        poussent les arbres à mémoriser des journées d'hiver.
+  \item \textbf{Sans les deux}, on retombe au niveau de la baseline (85,27 contre 85,11) : le
+        calendrier seul, c'est exactement ce que fait déjà la moyenne par heure. Tout le gain de
+        nos modèles vient de l'historique combiné à l'heure.
+\end{itemize}
+
+\section{Ablation 3 : sélection de variables}
+On retire les variables \textbf{moins importantes que le témoin de bruit \var{rv1}}, puis on
+réentraîne.
+
+\paragraph{Un risque de fuite évité.} Si l'on mesurait l'importance sur la validation, puis que
+l'on notait le modèle sélectionné sur cette même validation, la validation servirait deux
+fois : pour choisir et pour juger (comme un élève qui choisit les questions de son examen).
+L'importance est donc mesurée \textbf{à l'intérieur de l'entraînement} : modèle appris sur les
+80\,\% les plus anciens (12/01 $\rightarrow$ 28/03), importance mesurée sur les 20\,\% suivants
+(28/03 $\rightarrow$ 16/04, après une purge de 6 lignes).
+
+\paragraph{Résultat.} \var{rv1} a une importance de 0 exactement ; \textbf{13 variables sur 35}
+font mieux : \var{rolling\_1h} (+7,31~Wh), \var{hour\_cos} (+3,37), \var{Appliances} (+1,66),
+\var{hour\_sin} (+1,48), \var{lag\_1h} (+1,08), \var{RH\_6} (+0,47), \var{day\_of\_week},
+\var{T3}, \var{hour}, \var{Windspeed}, \var{lag\_24h}, \var{T7}, \var{lights}. Avec ces 13
+variables : XGBoost 80,27 ($-0{,}08$~Wh, dans le bruit), Random Forest 81,24 ($-0{,}26$).
+\textbf{La sélection ne rend pas le modèle meilleur ; elle le rend aussi bon avec trois fois moins
+de variables.}
+
+\section{Ablation 4 : l'heure légale}
+\label{sec:heure-legale}
+
+\paragraph{La découverte.} En comparant les profils horaires avant et après le 27/03/2016, nous
+avons remarqué que \textbf{tout le profil journalier recule d'une heure} : le pic du soir passe de
+18\,h à 17\,h. Ce jour-là est celui du passage à l'heure d'été en Belgique, mais les
+horodatages du jeu de données ne sautent pas : ils restent à l'heure d'hiver (UTC+1 fixe),
+alors que les habitants vivent à l'heure légale. Le dîner de 19\,h est donc noté 18\,h. Le même
+décalage est apparu dans l'analyse K-Means du contexte (section~\ref{sec:kmeans-b},
+figure~\ref{fig:kmeans-contexte}).
+
+\paragraph{Justification sur l'entraînement seul.} Le décalage se voit déjà à l'intérieur de
+l'entraînement, sans regarder la validation ni le test :
+
+\begin{table}[H]
+  \centering
+  \begin{tabular}{lrccr}
+    \toprule
+    Entraînement & Jours & Pic du matin & Pic du soir & Conso à 21\,h \\
+    \midrule
+    Avant le 27/03 & 74 & 11\,h & 18\,h & 115~Wh \\
+    Après le 27/03 & 20 & 10\,h & 17\,h &  73~Wh \\
+    \bottomrule
+  \end{tabular}
+  \caption{Profils horaires de l'entraînement avant et après le passage à l'heure d'été
+           (heure des horodatages).}
+  \label{tab:heure-ete-train}
+\end{table}
+
+L'entraînement mélange donc environ \textbf{dix semaines} « hiver » et \textbf{trois semaines}
+« été », ce qui brouille le pic du soir, alors que la validation et le test sont entièrement
+« été ».
+
+\paragraph{La correction.} L'option \var{build\_features(..., heure\_legale=True)}
+(\var{src/features.py}) ajoute une heure à tout instant situé après le 27/03/2016 à 2\,h, et
+recalcule \var{hour}, \var{hour\_sin} et \var{hour\_cos} (en remplacement, pas en ajout). La date
+du changement d'heure est connue des années à l'avance : \textbf{ce n'est pas une fuite}. Pour que
+la comparaison reste juste, \textbf{la baseline « moyenne par heure » passe aussi à l'heure
+légale}.
+
+\begin{table}[H]
+  \centering
+  \begin{tabular}{lccc}
+    \toprule
+    Modèle & MAE réf.\ $\rightarrow$ légale & RMSE réf.\ $\rightarrow$ légale & $R^2$ réf.\ $\rightarrow$ légale \\
+    \midrule
+    XGBoost       & 42,6 $\rightarrow$ 41,4 & 80,35 $\rightarrow$ \textbf{78,59} ($-1{,}77$) & 0,205 $\rightarrow$ 0,240 \\
+    Random Forest & 43,8 $\rightarrow$ 41,9 & 81,50 $\rightarrow$ \textbf{79,17} ($-2{,}33$) & 0,182 $\rightarrow$ 0,228 \\
+    \emph{Moyenne par heure} & \emph{47,7 $\rightarrow$ 46,4} & \emph{85,11 $\rightarrow$ 82,46 ($-2{,}65$)} & \emph{0,108 $\rightarrow$ 0,163} \\
+    \bottomrule
+  \end{tabular}
+  \caption{Ablation 4 : heure des horodatages contre heure légale (validation).}
+  \label{tab:abl-heure}
+\end{table}
+
+\begin{itemize}
+  \item \textbf{C'est la seule vraie amélioration des quatre ablations} : environ 2~Wh de RMSE,
+        sept à neuf fois le bruit.
+  \item \textbf{Le gain est là où on l'attendait}, autour du pic du soir et de sa fin : à 20\,h
+        (heure légale), la MAE passe de 55,8 à 37,1~Wh ; à 19\,h, de 99,7 à 83,7~Wh.
+  \item \textbf{La baseline en profite autant, et même un peu plus} ($-2{,}65$~Wh) : elle ne
+        connaît que l'heure, donc corriger l'heure l'aide directement. L'avance de XGBoost sur
+        la baseline passe de 5,6\,\% à 4,7\,\%. L'amélioration vient d'une \textbf{meilleure
+        donnée}, pas d'un meilleur modèle : sans corriger aussi la baseline, nous aurions annoncé
+        un gain trop beau.
+\end{itemize}
+
+\section{La configuration retenue}
+Deux pistes sortent des ablations : l'heure légale (vrai gain) et le retrait des 24 capteurs
+(aucune perte, modèle plus simple). Deux bonnes idées séparées ne font pas toujours une bonne
+idée ensemble : nous avons donc vérifié la combinaison.
+
+\begin{table}[H]
+  \centering
+  \begin{tabular}{lcccc}
+    \toprule
+    Configuration (validation) & Variables & MAE & RMSE & $R^2$ \\
+    \midrule
+    XGBoost, référence                       & 35 & 42,6 & 80,35 & 0,205 \\
+    XGBoost, heure légale                    & 35 & 41,4 & 78,59 & 0,240 \\
+    \textbf{XGBoost, heure légale + sans capteurs} & \textbf{11} & \textbf{40,8} & \textbf{78,45} & \textbf{0,242} \\
+    Random Forest, référence                 & 35 & 43,8 & 81,50 & 0,182 \\
+    Random Forest, heure légale              & 35 & 41,9 & 79,17 & 0,228 \\
+    \textbf{Random Forest, heure légale + sans capteurs} & \textbf{11} & \textbf{41,2} & \textbf{78,01} & \textbf{0,251} \\
+    \emph{Moyenne par heure, heure légale}   & --- & \emph{46,4} & \emph{82,46} & \emph{0,163} \\
+    \bottomrule
+  \end{tabular}
+  \caption{Vérification de la configuration retenue : heure légale et retrait des capteurs,
+           ensemble.}
+  \label{tab:config-retenue}
+\end{table}
+
+La combinaison tient pour les deux modèles, avec trois fois moins de variables. Pour XGBoost,
+l'écart avec « heure légale, 35 variables » est dans le bruit (10 graines : 78,28 à
+78,48~Wh). Retirer toute la famille des capteurs est préféré à la sélection de 13 variables :
+c'est aussi bon ou meilleur, plus simple à expliquer, et cela ne dépend pas d'un seuil mesuré
+une seule fois. \textbf{Configuration retenue : heure légale, 11 variables} (historique de
+consommation, calendrier, \var{lights}, \var{rv1}). Le modèle n'a besoin que du compteur
+électrique et de l'heure : aucun capteur dans la maison.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\linewidth]{12_ablations.png}
+  \caption{Écart de RMSE à la référence pour chaque ablation (validation). La zone grise est le
+           bruit de mesure : un écart à l'intérieur n'est pas un vrai effet.}
+  \label{fig:ablations}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \begin{tabular}{lrl}
+    \toprule
+    Ablation (XGBoost) & Écart de RMSE & Verdict \\
+    \midrule
+    Cible $\log(1+y)$            & +1,82 & rejetée (pire en RMSE) \\
+    Sans l'historique            & +3,18 & l'historique est indispensable \\
+    Sans les 24 capteurs         & +0,01 & dans le bruit : les capteurs n'apportent rien \\
+    Sans historique ni capteurs  & +4,92 & retour au niveau de la baseline \\
+    Sélection (13 variables)     & $-0{,}08$ & dans le bruit : aussi bon, plus simple \\
+    Heure légale                 & $-1{,}77$ & \textbf{seule vraie amélioration} \\
+    Heure légale + sans capteurs & $-1{,}90$ & \textbf{configuration retenue} \\
+    \bottomrule
+  \end{tabular}
+  \caption{Synthèse des ablations (validation, réglages gelés).}
+  \label{tab:synthese-ablations}
+\end{table}
+
+\paragraph{Limites des ablations.} Les réglages sont gelés : une variante réglée pour elle-même
+ferait peut-être un peu mieux (surtout la cible en logarithme). Et la validation ne couvre que
+trois semaines : les écarts de quelques dixièmes de Wh ne sont pas significatifs.

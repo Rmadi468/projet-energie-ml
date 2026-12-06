@@ -1,0 +1,144 @@
+% =====================================================================
+% Rapport complet du projet IDS4 — Sujet 2 : prévision de la consommation énergétique
+% Ce rapport détaille TOUT le travail (démarche, choix, résultats, erreurs corrigées).
+% Chaque chapitre est dans son propre fichier (chapitres/).
+% Compilation (depuis docs/rapport/) : tectonic -X compile main.tex
+%   (ou Overleaf : copier aussi results/figures/ dans un dossier figures/ à côté de main.tex)
+% Le PDF à déposer est docs/rapport/rapport_complet.pdf (copie de main.pdf).
+% =====================================================================
+\documentclass[11pt,a4paper]{report}
+
+% --- Langue et police ----------------------------------------------------
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T1]{fontenc}
+  \usepackage{lmodern}
+\else
+  \usepackage{fontspec}
+\fi
+\usepackage[french]{babel}
+\usepackage{microtype}
+
+% --- Mise en page --------------------------------------------------------
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{marine}{HTML}{0F2F66}
+\definecolor{gris}{HTML}{555555}
+\definecolor{fondcode}{HTML}{F3F5F9}
+
+% Titres de chapitres sobres (pas de grande page « Chapitre N »)
+\titleformat{\chapter}[hang]{\normalfont\huge\bfseries\color{marine}}{\thechapter.}{0.6em}{}
+\titlespacing*{\chapter}{0pt}{-10pt}{18pt}
+\titleformat{\section}{\normalfont\Large\bfseries\color{marine}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries}{\thesubsection}{0.6em}{}
+
+% En-tête et pied de page
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\chaptermark}[1]{\markboth{#1}{}}
+\fancyhead[L]{\small\color{gris}Projet ML --- IDS4}
+\fancyhead[R]{\small\color{gris}\nouppercase{\leftmark}}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+% Blocs de code (courts extraits)
+\lstset{basicstyle=\ttfamily\small, backgroundcolor=\color{fondcode}, frame=single,
+        rulecolor=\color{fondcode}, breaklines=true, columns=fullflexible,
+        keepspaces=true, showstringspaces=false, upquote=true}
+
+% Figures : produites par les notebooks dans results/figures/
+\graphicspath{{../../results/figures/}{figures/}}
+
+\setlist{itemsep=2pt, topsep=4pt}
+\setlength{\parskip}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}   % colonne X alignée à gauche
+\setlength{\emergencystretch}{2.5em}                 % évite les lignes qui débordent
+
+\newcommand{\var}[1]{\texttt{#1}}            % nom de variable ou de colonne
+\newcommand{\nb}[1]{\textsf{notebook~#1}}    % renvoi à un notebook
+\newcommand{\encadre}[1]{%
+  \par\smallskip\noindent\colorbox{fondcode}{\parbox{\dimexpr\linewidth-2\fboxsep}{#1}}\par\smallskip}
+
+\begin{document}
+
+% ======================= Page de garde ==================================
+\begin{titlepage}
+  \centering
+  \IfFileExists{logos/logo_fst.png}{\includegraphics[height=3.2cm]{logos/logo_fst.png}}{}\hfill
+  \IfFileExists{logos/logo_utm.png}{\includegraphics[height=3.2cm]{logos/logo_utm.png}}{}\par
+  \vspace{0.6cm}
+  {\large Université de Tunis El Manar\par}
+  {\large Faculté des Sciences de Tunis\par}
+  \vspace{0.4cm}
+  {\normalsize Licence IDS4 --- Projet de Machine Learning\par}
+  \vspace{2.2cm}
+  {\color{marine}\rule{\linewidth}{1pt}\par}
+  \vspace{0.4cm}
+  {\Huge\bfseries Prévision à une heure\\[6pt] de la consommation\\[6pt] des appareils d'un logement\par}
+  \vspace{0.5cm}
+  {\Large Comparaison de modèles supervisés, ablations\\ et profilage des journées par K-Means\par}
+  \vspace{0.4cm}
+  {\color{marine}\rule{\linewidth}{1pt}\par}
+  \vspace{0.8cm}
+  {\large Rapport de projet --- Sujet~2 : prévision de la consommation énergétique\par}
+  \vfill
+  \begin{tabular}{rl}
+    \textbf{Réalisé par :} & Fares Rmedi \\
+                           & Mohamed Samir Berrached \\[6pt]
+    \textbf{Encadrante :}  & Pr. Houda Alaya \\
+  \end{tabular}
+  \vfill
+  {\large Décembre 2026\par}
+  \vspace{0.3cm}
+  {\small Code, notebooks et résultats : \url{https://github.com/Rmadi468/projet-energie-ml}\par}
+\end{titlepage}
+
+% ======================= Pages liminaires ===============================
+\pagenumbering{roman}
+\input{chapitres/00_resume}
+\tableofcontents
+\listoffigures
+\listoftables
+\clearpage
+\pagenumbering{arabic}
+
+% ======================= Corps du rapport ===============================
+\input{chapitres/01_introduction}
+\input{chapitres/02_donnees_etat_art}
+\input{chapitres/03_exploration}
+\input{chapitres/04_preparation}
+\input{chapitres/05_methodologie}
+\input{chapitres/06_modeles_reference}
+\input{chapitres/07_erreurs_reference}
+\input{chapitres/08_ablations}
+\input{chapitres/09_modele_final}
+\input{chapitres/10_kmeans}
+\input{chapitres/11_evaluation_finale}
+\input{chapitres/12_reproductibilite}
+\input{chapitres/13_discussion}
+\input{chapitres/14_conclusion}
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\appendix
+\input{chapitres/annexes}
+
+\end{document}

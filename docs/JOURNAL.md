@@ -1,6 +1,18 @@
 # Journal de bord
 <!-- Une entrée par session, la plus récente en haut -->
 
+## 2026-12-06 — Samir — rapport complet (branche `partie-b`)
+- **Contexte :** la professeure attend un **rapport complet** de tout le travail, pas un article court. L'article de Fares (`docs/article/`) est conservé tel quel ; le nouveau rapport est dans `docs/rapport/`.
+- **Fait :**
+  - `docs/rapport/` : rapport LaTeX de 55 pages (`main.tex` + `chapitres/00` à `14` + annexes), compilé avec Tectonic en `docs/rapport/rapport_complet.pdf`. Page de garde avec les logos FST/UTM et « Encadrante : Pr. Houda Alaya ». Table des matières, listes des figures et des tableaux, 20 figures de `results/figures/`, plus de 30 tableaux.
+  - Chapitres : introduction ; données et travaux connexes (comparaison des protocoles avec Candanedo et al.) ; EDA ; préparation ; méthodologie ; modèles de référence (défaut, surapprentissage, réglages, grilles) ; erreurs du modèle de référence ; ablations ; modèle final ; K-Means ; évaluation finale ; reproductibilité et démo ; discussion ; conclusion ; annexes (fichiers, décisions, glossaire).
+  - Corrections de la relecture de l'article intégrées : « dix semaines » d'hiver (et non sept) ; la phrase sur les notebooks qui n'utilisent que la validation est rendue exacte (l'EDA et K-Means décrivent toutes les données, sans entraîner ni choisir de modèle) ; arrondis des ablations (+0,01 et −1,77).
+  - Tectonic 0.15.0 installé dans `C:\Users\berra\tools\tectonic\` (hors du dépôt). Compilation : `tectonic -X compile main.tex` depuis `docs/rapport/`.
+  - `.gitignore` : logos (`docs/presentation/*.png`, `docs/rapport/logos/`) et PDF intermédiaire (`docs/rapport/main.pdf`). Le rapport compile aussi sans les logos (`\IfFileExists`).
+- **Décisions :** le rapport complet remplace l'article comme livrable écrit.
+- **Blocages / questions :** à valider avec Fares (ses chapitres : EDA, préparation, K-Means, démo) ; fusionner sa branche `partie-a` (article, page « Résultats finaux » de la démo, figures 20 à 22) dans `main` avant le dépôt.
+- **Prochaine étape :** PR vers `main` ; dépôt Classroom du 06/12 à minuit (lien du dépôt, rapport, démo).
+
 ## 2026-11-29 — Fares — article finalisé et compilé (`docs/article/rapport.pdf`, branche `partie-a`)
 - **Fait :**
   - Tous les `\afaire` sont traités (il n'en reste aucun) :

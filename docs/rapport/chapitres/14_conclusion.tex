@@ -1,0 +1,43 @@
+% Chapitre 14 — Conclusion et perspectives
+\chapter{Conclusion et perspectives}
+\label{chap:conclusion}
+
+Nous avons construit un protocole de prévision à une heure sans fuite de données et comparé
+cinq modèles de régression à deux baselines sur le jeu \emph{Appliances Energy Prediction}.
+Notre démarche a suivi des étapes successives, chacune répondant à une question posée par la
+précédente : explorer les données, préparer un problème d'apprentissage honnête, établir des
+baselines, régler les modèles, analyser leurs erreurs, tester des hypothèses par ablation,
+choisir un modèle final, puis l'évaluer une seule fois sur le test.
+
+\paragraph{Les résultats.} Le modèle final, XGBoost (heure légale, 11 variables), obtient sur
+le test une MAE de 39,0~Wh, une RMSE de 76,6~Wh et un $R^2$ de 0,29. Il bat la meilleure baseline
+de 8,7\,\% en RMSE et de 15\,\% en MAE, à égalité avec Random Forest. Les scores de validation
+se confirment sur le test, avec le même classement des modèles.
+
+\paragraph{La réponse à notre question de recherche.} L'information utile pour prévoir la
+consommation à une heure vient de \textbf{l'historique de consommation et de l'heure}, pas des
+24 capteurs de température, d'humidité et de météo : on peut les retirer sans perte, et le
+modèle final n'a besoin que du compteur électrique. K-Means sur le contexte confirme que le type
+de temps n'explique pas la consommation.
+
+\paragraph{Notre contribution.} Nous avons découvert que les horodatages du jeu de données ne
+passent pas à l'heure d'été, ce que le script public des auteurs ne corrige pas ; recalculer
+l'heure en heure légale est la seule amélioration nette que nous ayons obtenue, et nous l'avons
+mesurée honnêtement en corrigeant aussi la baseline. K-Means distingue enfin des jours
+ordinaires et des jours chargés en journée, ces derniers restant deux fois plus difficiles à
+prévoir.
+
+\section*{Perspectives}
+\addcontentsline{toc}{section}{Perspectives}
+\begin{itemize}
+  \item \textbf{Annoncer les usages} : ajouter des variables de présence des occupants, un
+        calendrier des vacances ou l'état des appareils, qui manquent dans ce jeu de données.
+  \item \textbf{Prévoir un intervalle} (régression quantile) plutôt qu'une seule valeur, pour dire
+        honnêtement quand un pic est possible.
+  \item \textbf{Traiter les pics à part}, par exemple avec un modèle qui prédit d'abord la
+        probabilité d'un pic, puis son ampleur.
+  \item \textbf{Régler à nouveau les modèles} dans la configuration retenue, et tester des lags
+        plus fins (10 et 20 minutes) pour réagir plus vite au début d'un pic.
+  \item \textbf{Valider la démarche} sur d'autres logements et sur une année entière, avec les
+        deux changements d'heure.
+\end{itemize}

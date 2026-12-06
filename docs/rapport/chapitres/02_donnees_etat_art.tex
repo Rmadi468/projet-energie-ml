@@ -1,0 +1,127 @@
+% Chapitre 2 — Jeu de données et travaux connexes
+\chapter{Jeu de données et travaux connexes}
+\label{chap:donnees}
+
+\section{Le jeu de données}
+
+\paragraph{Provenance et conditions d'utilisation.}
+Nous utilisons \emph{Appliances Energy Prediction}, disponible gratuitement sur l'UCI Machine
+Learning Repository\footnote{\url{https://archive.ics.uci.edu/dataset/374/appliances+energy+prediction}}
+\cite{candanedo2017data, candanedo2017uci}, sous licence Creative Commons Attribution~4.0
+(CC~BY~4.0), qui autorise sa réutilisation à condition de citer la source. Les données ne
+sont pas versionnées dans notre dépôt : la fonction \var{load\_data()} (\var{src/data.py})
+les télécharge au premier lancement et les met en cache dans \var{data/}.
+
+\paragraph{Collecte.} Les mesures proviennent d'une maison basse consommation en Belgique,
+suivie pendant environ quatre mois et demi :
+\begin{itemize}
+  \item la consommation des appareils et de l'éclairage est relevée toutes les dix minutes
+        par des compteurs M-Bus ;
+  \item les températures et humidités des pièces viennent d'un réseau de capteurs sans fil
+        ZigBee (une mesure environ toutes les 3,3 minutes, moyennée sur dix minutes) ;
+  \item la météo extérieure provient de la station de l'aéroport de Chièvres : elle est
+        horaire, puis interpolée au pas de dix minutes.
+\end{itemize}
+
+\paragraph{Dimensions et qualité.}
+Le fichier compte \textbf{19\,735 lignes et 29 colonnes}, du 11/01/2016 17:00 au 27/05/2016
+18:00, avec un pas \textbf{régulier} de 10 minutes, \textbf{aucune valeur manquante} et
+\textbf{aucun doublon} (\nb{01}). Une seule particularité technique : dans le fichier CSV, la
+date et l'heure sont collées (\var{2016-01-1117:00:00}), ce que \var{load\_data()} corrige avec
+un format de lecture explicite.
+
+\begin{table}[H]
+  \centering
+  \begin{tabularx}{\linewidth}{lLr}
+    \toprule
+    Famille & Colonnes & Nombre \\
+    \midrule
+    Cible & \var{Appliances} : consommation des appareils (Wh par 10 min) & 1 \\
+    Éclairage & \var{lights} : consommation de l'éclairage (Wh) & 1 \\
+    Intérieur & températures \var{T1}--\var{T9} et humidités \var{RH\_1}--\var{RH\_9} des pièces
+                (cuisine, salon, chambres, salle de bain, buanderie, extérieur nord\ldots) & 18 \\
+    Météo & \var{T\_out}, \var{Press\_mm\_hg}, \var{RH\_out}, \var{Windspeed},
+            \var{Visibility}, \var{Tdewpoint} & 6 \\
+    Témoins & \var{rv1}, \var{rv2} : variables aléatoires ajoutées par les auteurs & 2 \\
+    Date & \var{date} (pas de 10 min) & 1 \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Les 29 colonnes du jeu de données.}
+  \label{tab:colonnes}
+\end{table}
+
+\paragraph{Limites du jeu de données.}
+\begin{itemize}
+  \item \textbf{Une seule maison} sur quatre mois et demi : nos conclusions ne se
+        généralisent pas d'office à d'autres logements.
+  \item \textbf{La saison change} au cours des données (de l'hiver au printemps) : comme le
+        découpage est chronologique, l'entraînement est surtout en hiver et le test au
+        printemps, ce qui peut tromper les modèles qui s'appuient sur les capteurs.
+  \item \textbf{Un problème d'horodatage} : les dates restent à l'heure d'hiver après le
+        passage à l'heure d'été du 27/03/2016. Nous l'avons découvert en cours de projet
+        (section~\ref{sec:heure-legale}).
+\end{itemize}
+
+\section{Travaux connexes}
+
+\paragraph{Prévision de la consommation des bâtiments.}
+Les revues de la littérature distinguent les modèles physiques, qui simulent le bâtiment,
+et les modèles guidés par les données, qui apprennent à partir de mesures
+\cite{amasyali2018review}. Parmi ces derniers, les réseaux de neurones, les SVM et les
+méthodes d'ensemble à base d'arbres sont les plus utilisés, et la majorité des études portent
+sur une prévision à court terme (de l'heure au jour). Les travaux récents confirment la place
+centrale des ensembles d'arbres : Pop et al.\ \cite{pop2021forecasting} comparent Random
+Forest et le \emph{gradient boosting} pour la prévision à court terme et obtiennent le meilleur
+résultat en combinant les deux par une moyenne pondérée.
+
+\paragraph{Travaux sur le même jeu de données.}
+Candanedo et al.\ \cite{candanedo2017data} ont publié ce jeu de données et comparé une
+régression linéaire, un SVM à noyau radial, Random Forest et le \emph{gradient boosting}
+(GBM). Le GBM obtient les meilleurs scores, avec un $R^2$ de 0,57 sur leur test en utilisant
+toutes les variables, et la pression atmosphérique ressort comme la variable météo la plus
+utile. Plus récemment, Neshat et al.\ \cite{neshat2025smart} ont repris ces données avec des
+ensembles (\emph{bagging}, \emph{stacking}, vote) dont les hyperparamètres sont réglés par un
+algorithme évolutionnaire, et rapportent un gain de l'ordre de 13\,\% sur XGBoost.
+
+\paragraph{Pourquoi ces résultats ne sont pas comparables aux nôtres.}
+Nous avons lu le script public des auteurs\footnote{\url{https://github.com/LuisM78/Appliances-energy-prediction-data},
+fichier \var{Data driven models.R}.}. Il montre trois différences de protocole importantes
+(tableau~\ref{tab:protocoles}).
+
+\begin{table}[H]
+  \centering
+  \begin{tabularx}{\linewidth}{lLL}
+    \toprule
+    & Candanedo et al.\ (2017) & Notre travail \\
+    \midrule
+    Tâche & consommation prédite \emph{au même instant} que les capteurs, sans son historique
+          & vraie prévision à $t + 1$\,h, avec l'historique connu à $t$ \\
+    Découpage & \emph{aléatoire} 75/25 (\var{createDataPartition}) : des mesures distantes de
+                dix minutes sont des deux côtés & \emph{chronologique} 70/15/15 avec purge ;
+                test lu une seule fois \\
+    Heure & dates lues telles quelles (\var{tz = "UTC"}), sans correction de l'heure d'été
+          & heure légale recalculée (section~\ref{sec:heure-legale}) \\
+    Meilleur $R^2$ & 0,57 (GBM) & 0,29 (XGBoost, test) \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Comparaison des protocoles avec l'article d'origine du jeu de données.}
+  \label{tab:protocoles}
+\end{table}
+
+Un découpage aléatoire place dans l'entraînement des mesures voisines de celles du test :
+le modèle « voit » presque la réponse, et les scores sont optimistes pour un usage réel de
+prévision. Ces différences expliquent en grande partie l'écart entre leur $R^2$ et le nôtre,
+et justifient le protocole chronologique que nous avons choisi.
+
+\paragraph{Évaluation des séries temporelles.}
+Mélanger aléatoirement passé et futur surestime les performances d'un modèle de prévision ;
+une validation qui respecte l'ordre du temps est recommandée
+\cite{bergmeir2012use, hyndman2021forecasting}. C'est le principe de tout notre protocole.
+
+\paragraph{Profilage de la consommation par clustering.}
+Le regroupement de courbes de charge journalières par K-Means et ses variantes est une
+pratique courante pour établir des profils de consommation \cite{chicco2012clustering}. Comme
+le demande le sujet, nous évaluons K-Means séparément des modèles supervisés, avec l'inertie,
+la silhouette \cite{rousseeuw1987silhouettes}, l'indice de Davies--Bouldin
+\cite{davies1979cluster} et la stabilité mesurée par l'indice de Rand ajusté
+\cite{hubert1985comparing}.

@@ -1,0 +1,109 @@
+% Chapitre 12 — Reproductibilité, organisation du code et démonstration
+\chapter{Reproductibilité et démonstration}
+\label{chap:repro}
+
+\section{Organisation du dépôt}
+\begin{lstlisting}
+projet-energie-ml/
+|-- README.md             installation, ordre des notebooks, résultats finaux
+|-- requirements.txt      versions exactes des bibliothèques
+|-- src/                  code commun (importé par tous les notebooks)
+|   |-- config.py         constantes : HORIZON, PURGE, RANDOM_STATE, XGB_N_JOBS...
+|   |-- data.py           téléchargement et lecture du jeu de données
+|   |-- features.py       variables, cible t+1h, options heure_legale / sans_capteurs
+|   |-- split.py          découpage chronologique 70/15/15 avec purge
+|   |-- baselines.py      persistance et moyenne par heure
+|   |-- evaluate.py       métriques, chronométrage, sauvegarde des résultats
+|   |-- modele_final.py   construit le modèle final depuis config_retenue.json
+|   |-- clustering.py     profils journaliers et K-Means
+|   `-- erreurs_jours.py  erreurs par type de journée
+|-- notebooks/            01 à 10, dans l'ordre de la démarche
+|-- results/              metrics.csv, ablations.csv, test_final.csv,
+|                         best_params.json, config_retenue.json, figures/
+|-- app/app.py            démonstration Streamlit
+`-- docs/                 rapport, journal de bord, lexique, feuille de route
+\end{lstlisting}
+
+\begin{table}[H]
+  \centering
+  \begin{tabularx}{\linewidth}{clL}
+    \toprule
+    N° & Notebook & Question à laquelle il répond \\
+    \midrule
+    01 & \var{01\_eda} (A) & À quoi ressemblent les données ? \\
+    02 & \var{02\_preprocessing} (A) & Comment en faire un problème d'apprentissage sans tricher ? \\
+    03 & \var{03\_supervised} (B) & Quel modèle prévoit le mieux ? (modèle de référence) \\
+    04 & \var{04\_kmeans} (A) & Existe-t-il des types de journées ? \\
+    05 & \var{05\_analyse\_erreurs} (B) & Où et pourquoi le modèle de référence se trompe-t-il ? \\
+    06 & \var{06\_analyses} (A) & Se trompe-t-il plus sur les jours chargés ? \\
+    07 & \var{07\_ablations} (B) & Les hypothèses tiennent-elles ? (configuration retenue) \\
+    08 & \var{08\_analyse\_erreurs\_final} (B) & Quel modèle final, et a-t-il progressé ? \\
+    09 & \var{09\_kmeans\_modele\_final} (A) & Le modèle final fait-il mieux sur les jours chargés ? \\
+    10 & \var{10\_evaluation\_finale} (B) & Les scores tiennent-ils sur le test ? \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Les notebooks, dans l'ordre de la démarche.}
+  \label{tab:notebooks}
+\end{table}
+
+\noindent\textbf{Installation et exécution.}\par
+\begin{lstlisting}
+python -m venv .venv
+.venv\Scripts\activate             # Linux/macOS : source .venv/bin/activate
+pip install -r requirements.txt
+jupyter notebook                   # puis les notebooks 01 à 10, dans l'ordre
+streamlit run app/app.py           # démonstration
+\end{lstlisting}
+
+\section{Ce que nous avons fait pour que les résultats soient reproductibles}
+\label{sec:repro}
+\begin{itemize}
+  \item \textbf{Une graine unique} : \var{random\_state} = 42 partout.
+  \item \textbf{Des constantes définies une seule fois} (\var{src/config.py}) et un modèle final
+        décrit une seule fois (\var{config\_retenue.json}).
+  \item \textbf{Un nombre de threads fixe pour XGBoost.} Nous avons découvert que le résultat de
+        XGBoost dépendait du nombre de cœurs de la machine : sur le même PC, la RMSE du modèle
+        de référence valait 80,354 avec 1 thread, 80,289 avec 2, 80,201 avec 4 et 80,372 avec
+        16. XGBoost additionne en parallèle, et l'ordre des additions change les arrondis. Avec
+        \var{n\_jobs=-1} (« autant que de cœurs »), chaque PC obtenait donc un modèle différent.
+        Nous utilisons désormais \var{XGB\_N\_JOBS = 1} : un seul ordre de calcul, pour un coût
+        négligeable (environ 0,3~s). Random Forest n'est pas concerné : ses arbres sont
+        indépendants.
+  \item \textbf{Des versions fixées.} Même avec un thread, la MAE différait de 0,7\,\% entre nos
+        deux PC (42,58 contre 42,29~Wh), qui avaient deux versions de XGBoost (3.2.0 et 3.4.1).
+        \var{requirements.txt} fixe désormais la version exacte de chaque bibliothèque.
+  \item \textbf{Des contrôles automatiques avec tolérance.} Les notebooks qui reconstruisent un
+        modèle vérifient qu'ils retrouvent les scores enregistrés, à 1\,\% près
+        (\var{np.isclose(..., rtol=1e-2)}) : la tolérance accepte les arrondis d'une machine à
+        l'autre, mais attrape une vraie erreur (autre découpage, autres réglages, fuite). Elle
+        porte sur la MAE et la RMSE, pas sur le $R^2$ : proche de 0,2, une tolérance relative
+        serait pour lui beaucoup plus sévère.
+  \item \textbf{Aucune trace effacée.} Les nouveaux résultats sont ajoutés sous de nouveaux noms
+        (par exemple « XGBoost (config.\ retenue) ») sans écraser les anciens : les étapes à 35
+        variables restent visibles dans \var{metrics.csv} et dans les notebooks 03 et 05.
+\end{itemize}
+
+\section{Démonstration Streamlit}
+La démonstration (\var{app/app.py}, lancée par \var{streamlit run app/app.py}) comporte quatre
+pages :
+\begin{enumerate}
+  \item \textbf{Données} : exploration du jeu de données ;
+  \item \textbf{Profils de journées (K-Means)} : jours types, exploration d'un jour précis
+        comparé au jour type de son groupe, types de temps ;
+  \item \textbf{Prévision t+1h} : un scénario jouable sur la validation (choisir un jour et un
+        instant~$t$) qui affiche la conso à $t$, le réel à $t + 1$\,h, la prévision du modèle
+        final et celles des baselines, avec leurs erreurs ;
+  \item \textbf{Résultats finaux (test)} : le tableau du chapitre~\ref{chap:test}, lu depuis
+        \var{results/test\_final.csv}.
+\end{enumerate}
+Le modèle de la démonstration n'est pas recopié : il est construit par
+\var{src/modele\_final.py}, exactement comme dans les notebooks 08 et 10.
+
+\section{Méthode de travail}
+Le projet a été organisé en étapes (\var{docs/ROADMAP.md}) : analyse exploratoire et
+préparation, modèles et réglage, ablations et gel des résultats, rédaction. Chaque session est
+tracée dans \var{docs/JOURNAL.md} (date, auteur, travail fait, décisions, blocages, étape
+suivante), et chaque notion nouvelle est expliquée dans \var{docs/LEXIQUE.md}. Les décisions
+communes (horizon, découpage, purge, variables, constantes, tolérance, configuration retenue)
+sont numérotées et figées dans \var{CLAUDE.md}. Le travail de chacun a été réuni par une
+dizaine de \emph{pull requests} sur GitHub.

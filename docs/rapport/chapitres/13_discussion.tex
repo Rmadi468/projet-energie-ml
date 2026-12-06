@@ -1,0 +1,82 @@
+% Chapitre 13 — Discussion
+\chapter{Discussion}
+\label{chap:discussion}
+
+\section{Une prévision limitée par le comportement des occupants}
+Avec un $R^2$ de 0,29 sur le test, le modèle final explique moins d'un tiers de la variance.
+Ce n'est pas un défaut de réglage : les cinq modèles plafonnent au même niveau, et l'essentiel
+de l'erreur vient de \textbf{pics soudains} (une machine qui démarre, un repas qu'on prépare) que
+rien n'annonce une heure à l'avance dans les variables disponibles. Les ablations et la partie~B
+de K-Means convergent : ni les capteurs d'ambiance ni la météo n'aident, et la consommation
+semble surtout dictée par le comportement des habitants.
+
+\section{Comparaison des méthodes}
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabularx}{\linewidth}{lccL}
+    \toprule
+    Modèle & RMSE test & Temps (entraîn.\ / préd.) & Points forts et limites \\
+    \midrule
+    XGBoost & 76,64 & 1,95~s / 0,005~s & à égalité avec Random Forest ; très petit modèle après
+              réglage (arbres de 2 questions) ; volontairement sur un seul thread \\
+    Random Forest & 76,59 & 0,31~s / 0,03~s & le plus robuste aux variables inutiles
+              (s'améliore sans les capteurs) ; rapide à entraîner \\
+    KNN & 78,08 & 0,04~s / 0,60~s & très sensible aux variables inutiles (gros gain sans les
+          capteurs) ; lent en prédiction (compare chaque instant à tout l'historique) \\
+    Arbre de décision & 80,32 & 0,04~s / 0,001~s & le seul lisible d'un coup d'œil
+          (3 niveaux de questions), au prix de la moins bonne erreur des modèles à arbres \\
+    SVR & 82,54 & 3,34~s / 1,01~s & meilleure MAE (33,8) mais moins bonne RMSE : il prédit bien
+          la consommation typique et mal les pics ; le plus coûteux \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Comparaison des cinq modèles : erreur, coût de calcul et interprétabilité.}
+  \label{tab:comparaison-methodes}
+\end{table}
+
+Le SVR illustre bien le compromis entre deux objectifs : prévoir la consommation typique (MAE)
+ou prévoir les pics (RMSE). Les méthodes d'ensemble dominent, comme dans la littérature
+\cite{amasyali2018review, pop2021forecasting}, mais leur avance sur un simple KNN bien réglé
+reste faible.
+
+\section{Apport et limites du clustering}
+K-Means apporte une lecture que les métriques globales ne donnent pas : il identifie les jours
+chargés, montre qu'ils sont deux fois plus difficiles à prévoir, et que l'amélioration du modèle
+ne les atteint pas. Il a aussi contribué à découvrir le problème de l'heure d'été. Ses limites
+sont réelles : la structure des journées est faible (silhouette de 0,26 : les jours forment
+plutôt un continuum que des familles nettes, même si les groupes sont très stables), et le
+croisement avec les erreurs ne repose que sur trois jours chargés en validation.
+
+\section{Validité des résultats}
+\paragraph{Ce qui limite les risques de résultats trop optimistes.} Découpage chronologique avec
+purge, réglage sur l'entraînement seulement, choix du modèle par validation croisée, sélection de
+variables mesurée à l'intérieur de l'entraînement, test lu une seule fois après le gel (test à
+blanc et verrou), baselines corrigées comme les modèles, et un test de fuite par futur modifié.
+
+\paragraph{Ce qu'il faut garder en tête.}
+\begin{itemize}
+  \item Une seule maison sur quatre mois et demi ; les conclusions demanderaient à être
+        confirmées sur d'autres logements et sur une année complète.
+  \item La validation ne couvre que trois semaines : les écarts de quelques dixièmes de Wh ne
+        sont pas significatifs (le bruit d'une graine vaut 0,25~Wh).
+  \item Les analyses exploratoires (EDA, K-Means) décrivent toutes les données, y compris la
+        période du test. Elles n'ont entraîné ni choisi aucun modèle de prévision, et la
+        correction de l'heure légale est justifiée sur l'entraînement seul
+        (tableau~\ref{tab:heure-ete-train}).
+  \item Les réglages, choisis dans la configuration de départ, ont été gardés pour la
+        configuration retenue : un nouveau réglage aurait peut-être apporté un peu plus.
+\end{itemize}
+
+\section{Ce que nous avons appris}
+\begin{itemize}
+  \item Une baseline simple est indispensable : sans elle, nous aurions cru que nos premiers
+        modèles étaient bons, alors qu'ils faisaient pire qu'une moyenne par heure.
+  \item Comparer le score sur l'entraînement et sur la validation suffit souvent à diagnostiquer
+        le problème (surapprentissage ou sous-apprentissage) et à orienter le réglage.
+  \item Une amélioration se mesure contre le bruit, et contre une baseline qui profite des mêmes
+        corrections.
+  \item Les choix (réglages, variables, modèle) doivent être faits sur des données qui ne servent
+        pas ensuite à noter.
+  \item La reproductibilité ne va pas de soi : graine, threads et versions des bibliothèques
+        peuvent changer un résultat.
+\end{itemize}

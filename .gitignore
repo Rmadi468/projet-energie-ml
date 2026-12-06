@@ -230,3 +230,9 @@ data/*
 
 # Notes personnelles de révision (non partagées)
 docs/QUESTIONS_B.md
+
+# Logos de l'université (non versionnés ; le rapport compile aussi sans eux)
+docs/presentation/*.png
+docs/rapport/logos/
+# PDF intermédiaire de LaTeX (le rapport à rendre est docs/rapport/rapport_complet.pdf)
+docs/rapport/main.pdf

@@ -1,0 +1,208 @@
+% Chapitre 6 — Modèles de référence (35 variables) — notebook 03
+\chapter{Premiers résultats : les modèles de référence}
+\label{chap:reference}
+
+Ce chapitre suit le \nb{03}, dans la configuration de départ (35 variables, heure des
+horodatages). Tous les scores sont mesurés sur la \textbf{validation} (2\,931 instants, du
+16/04 au 07/05). Ils sont enregistrés dans \var{results/metrics.csv}.
+
+\section{Les baselines}
+\begin{table}[H]
+  \centering
+  \begin{tabular}{lrrr}
+    \toprule
+    Baseline & MAE (Wh) & RMSE (Wh) & $R^2$ \\
+    \midrule
+    Persistance       & 50,4 & 109,3 & $-0{,}47$ \\
+    Moyenne par heure & \textbf{47,7} & \textbf{85,1} & \textbf{0,108} \\
+    \bottomrule
+  \end{tabular}
+  \caption{Baselines sur la validation.}
+  \label{tab:baselines}
+\end{table}
+
+\textbf{La persistance fait pire que « prédire toujours la moyenne »} ($R^2$ négatif). Les pics
+durent souvent moins d'une heure : la persistance rate le pic quand il arrive, puis le
+« reproduit » une heure trop tard, alors qu'il est fini (figure~\ref{fig:baselines-semaine}).
+Elle est punie deux fois par chaque pic, et la RMSE, qui met les erreurs au carré, explose.
+La moyenne par heure capte le rythme journalier mais jamais les pics. \textbf{La barre à
+battre est donc : MAE < 47,7~Wh, RMSE < 85,1~Wh, $R^2$ > 0,11.}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{05_baselines_semaine.png}
+  \caption{Les deux baselines sur la première semaine de validation. La persistance reproduit
+           chaque pic avec une heure de retard.}
+  \label{fig:baselines-semaine}
+\end{figure}
+
+\section{Les cinq modèles avec leurs réglages par défaut}
+\begin{table}[H]
+  \centering
+  \begin{tabular}{lrrrrr}
+    \toprule
+    Modèle (défaut) & MAE & RMSE & $R^2$ & Entraîn.\ (s) & Prédiction (s) \\
+    \midrule
+    SVR           & \textbf{35,5} &  87,6 &  0,056 & 18,1 & 7,66 \\
+    KNN           & 52,1 &  98,1 & $-0{,}184$ &  0,03 & 0,32 \\
+    Random Forest & 66,6 & 102,3 & $-0{,}288$ & 10,5 & 0,03 \\
+    XGBoost       & 72,6 & 116,8 & $-0{,}679$ &  1,8 & 0,004 \\
+    Arbre de décision & 75,4 & 144,0 & $-1{,}553$ & 0,9 & 0,01 \\
+    \midrule
+    \emph{Moyenne par heure} & \emph{47,7} & \emph{85,1} & \emph{0,108} & --- & --- \\
+    \bottomrule
+  \end{tabular}
+  \caption{Les cinq modèles avec les réglages par défaut de scikit-learn et XGBoost
+           (validation).}
+  \label{tab:defaut}
+\end{table}
+
+Résultat décevant mais instructif : \textbf{par défaut, aucun modèle ne bat la moyenne par heure
+en RMSE et en $R^2$}.
+\begin{itemize}
+  \item Le \textbf{SVR} a la meilleure MAE mais un $R^2$ presque nul : il est « prudent ». Ses
+        prédictions restent entre 42 et 136~Wh (écart-type 18~Wh, contre 90~Wh pour la vraie
+        consommation). Ses réglages par défaut ($C = 1$, $\varepsilon = 0{,}1$) sont faits
+        pour une cible de l'ordre de 1, pas de centaines de Wh.
+  \item Les \textbf{modèles à arbres font pire que les baselines}. Un diagnostic l'explique : un
+        Random Forest qui ne voit que la consommation, les lags, \var{lights} et le calendrier
+        obtient une MAE de 46,5~Wh et un $R^2$ de 0,11, donc il bat la moyenne par heure. Ce
+        sont les \textbf{capteurs} qui le perdent : l'entraînement va de janvier à mi-avril, la
+        validation de fin avril à mai, et les arbres s'en servent pour « reconnaître » des
+        journées précises de l'hiver (« il faisait 21,3~°C dans la cuisine ce jour-là ») au lieu
+        d'apprendre une règle valable au printemps. C'est du surapprentissage, renforcé par un
+        changement de saison.
+\end{itemize}
+
+\section{Score sur l'entraînement contre score sur la validation}
+\label{sec:surapprentissage}
+Analogie : un élève qui apprend les corrigés par cœur a 20/20 sur les exercices déjà vus et
+5/20 à l'examen. Comparer les deux scores permet de diagnostiquer le problème.
+
+\begin{table}[H]
+  \centering
+  \begin{tabular}{lrrrrl}
+    \toprule
+    Modèle (défaut) & MAE train & MAE val & $R^2$ train & $R^2$ val & Diagnostic \\
+    \midrule
+    Arbre de décision & \textbf{0,0} & 75,4 & \textbf{1,000} & $-1{,}55$ & mémorisation totale \\
+    XGBoost           & 19,1 & 72,6 & 0,907 & $-0{,}68$ & fort surapprentissage \\
+    Random Forest     & 12,5 & 66,6 & 0,943 & $-0{,}29$ & fort surapprentissage \\
+    KNN               & 30,6 & 52,1 & 0,644 & $-0{,}18$ & surapprentissage modéré \\
+    SVR               & 43,2 & 35,5 & 0,085 &  0,06 & \textbf{sous-apprentissage} \\
+    \bottomrule
+  \end{tabular}
+  \caption{Diagnostic du surapprentissage (réglages par défaut).}
+  \label{tab:train-val}
+\end{table}
+
+\begin{itemize}
+  \item L'\textbf{arbre de décision} sans limite de profondeur a une erreur nulle sur
+        l'entraînement : il crée presque une feuille par ligne. C'est le cas d'école du
+        surapprentissage.
+  \item \textbf{Random Forest et XGBoost} : $R^2 > 0{,}9$ sur l'entraînement, négatif en
+        validation. La moyenne de 100 arbres atténue la mémorisation sans la supprimer.
+  \item Le \textbf{SVR} est mauvais partout : il n'a même pas appris l'entraînement. C'est du
+        sous-apprentissage (modèle trop contraint).
+\end{itemize}
+\textbf{Conséquence pour le réglage} : il faut \emph{freiner} les arbres (profondeur maximale,
+taille minimale des feuilles) et KNN (plus de voisins), et au contraire \emph{libérer} le SVR
+($C$ plus grand).
+
+\section{Réglage des hyperparamètres}
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabularx}{\linewidth}{lLL}
+    \toprule
+    Modèle & Grille du premier réglage & Grille du réglage final (élargie au bord) \\
+    \midrule
+    Arbre & profondeur $\{4, 6, 8, 12\}$ ; feuille $\geq \{10, 50, 200\}$
+          & profondeur $\{2, 3, 4, 5\}$ ; feuille $\geq \{5, 10, 20\}$ \\
+    KNN & $k \in \{10, 25, 50, 100\}$ ; poids uniformes ou par distance
+        & $k \in \{100, 150, 200, 300\}$ ; idem \\
+    SVR & $C \in \{10, 100, 300\}$ ; $\varepsilon \in \{1, 10\}$
+        & $C \in \{3, 5, 10\}$ ; $\varepsilon \in \{10, 20\}$ \\
+    Random Forest & profondeur $\{6, 10, 15\}$ ; feuille $\geq \{5, 20\}$ ; variables
+                    $\{50\,\%, 100\,\%\}$
+                  & profondeur $\{3, 4, 5, 6\}$ ; feuille $\geq \{20, 50, 100\}$ ; variables
+                    $\{30\,\%, 50\,\%\}$ \\
+    XGBoost & profondeur $\{3, 5, 7\}$ ; taux $\{0{,}03 ; 0{,}1\}$ ; arbres $\{200, 500\}$
+            & profondeur $\{2, 3\}$ ; taux $\{0{,}01 ; 0{,}03\}$ ; arbres $\{100, 200, 400\}$ ;
+              \var{min\_child\_weight} $\{1, 10\}$ \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Grilles d'hyperparamètres (validation croisée temporelle sur l'entraînement).}
+  \label{tab:grilles}
+\end{table}
+
+\paragraph{Premier réglage.} La validation croisée choisit partout les réglages \textbf{les plus
+prudents} de la grille : arbres peu profonds, beaucoup de voisins, $C$ le plus petit.
+Résultat : \textbf{4 modèles sur 5 battent maintenant la baseline}, alors qu'aucun ne le faisait
+par défaut, et l'écart entraînement/validation se referme (Random Forest : $R^2$ train
+0,94 $\rightarrow$ 0,37). Mais les meilleurs réglages touchaient \textbf{le bord des grilles} :
+une valeur encore plus prudente pouvait être meilleure.
+
+\paragraph{Réglage final.} Nous avons donc poussé chaque grille du côté où le meilleur réglage
+touchait le bord, avec exactement le même juge (tableau~\ref{tab:grilles}, colonne de droite).
+Pour chaque modèle, le meilleur des deux réglages est choisi par la RMSE de validation croisée.
+
+\begin{table}[H]
+  \centering
+  \begin{tabular}{lrrrrrr}
+    \toprule
+    & \multicolumn{3}{c}{RMSE validation} & \multicolumn{3}{c}{$R^2$ validation} \\
+    \cmidrule(lr){2-4}\cmidrule(lr){5-7}
+    Modèle & défaut & réglé & final & défaut & réglé & final \\
+    \midrule
+    XGBoost       & 116,8 & 83,2 & \textbf{80,35} & $-0{,}679$ & 0,148 & \textbf{0,205} \\
+    Random Forest & 102,3 & 82,2 & 81,50 & $-0{,}288$ & 0,168 & 0,182 \\
+    KNN           &  98,1 & 83,8 & 83,70 & $-0{,}184$ & 0,136 & 0,137 \\
+    SVR           &  87,6 & 85,1 & 84,24 &  0,056 & 0,109 & 0,126 \\
+    Arbre de décision & 144,0 & 86,0 & 85,71 & $-1{,}553$ & 0,089 & 0,095 \\
+    \midrule
+    \emph{Moyenne par heure} & \multicolumn{3}{c}{\emph{85,11}} & \multicolumn{3}{c}{\emph{0,108}} \\
+    \bottomrule
+  \end{tabular}
+  \caption{Évolution des modèles : défaut $\rightarrow$ premier réglage $\rightarrow$ réglage final
+           (validation).}
+  \label{tab:evolution}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabularx}{\linewidth}{lrrL}
+    \toprule
+    Modèle & RMSE CV (1\textsuperscript{er} $\rightarrow$ final) & MAE val & Réglage final \\
+    \midrule
+    XGBoost       & 101,1 $\rightarrow$ \textbf{90,1} & 42,6 & profondeur 2, taux 0,03, 100 arbres,
+                                                               \var{min\_child\_weight} 10 \\
+    Random Forest &  91,2 $\rightarrow$ 90,3 & 43,8 & profondeur 6, 50\,\% des variables, feuille $\geq 50$ \\
+    KNN           &  95,7 $\rightarrow$ 95,6 & 40,8 & $k = 150$, pondéré par la distance \\
+    SVR           & 100,0 $\rightarrow$ 98,7 & 36,3 & $C = 10$, $\varepsilon = 20$ \\
+    Arbre         &  95,0 $\rightarrow$ 94,1 & 46,5 & profondeur 3, feuille $\geq 10$ \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Réglages finaux (\var{results/best\_params.json}) et RMSE de validation croisée.}
+  \label{tab:best-params}
+\end{table}
+
+\begin{itemize}
+  \item \textbf{Les cinq modèles s'améliorent} en validation croisée et en validation : le gain
+        n'est pas un hasard de la validation.
+  \item \textbf{XGBoost fait le plus gros bond} (RMSE CV 101 $\rightarrow$ 90) et passe devant
+        Random Forest. Sa version finale est très « petite » (arbres de deux questions, 100
+        arbres, corrections douces) : au premier réglage, il était instable d'un pli à l'autre
+        (± 21~Wh) parce qu'il surapprenait certains plis.
+  \item Plusieurs optimums sont confirmés (Random Forest profondeur 6, XGBoost taux 0,03, SVR
+        $C = 10$ sont au bord de la nouvelle grille, mais à l'\emph{autre} bord). Nous nous
+        sommes arrêtés là : les gains devenaient minimes (environ 1~Wh), et multiplier les
+        essais finit par sur-ajuster le réglage lui-même.
+  \item \textbf{Modèle de référence : XGBoost}, meilleur en validation croisée (90,1, de justesse
+        devant Random Forest à 90,3) et en validation (80,35 contre 81,50). Par rapport à la
+        baseline : RMSE $-5{,}6$\,\%, MAE $-11$\,\%, $R^2$ 0,108 $\rightarrow$ 0,205.
+  \item Note sur KNN : avec des poids « par distance », chaque ligne de l'entraînement est son
+        propre voisin à distance nulle ; son score sur l'entraînement ($R^2 = 1$) n'a donc pas de
+        sens et n'indique pas de surapprentissage.
+\end{itemize}
