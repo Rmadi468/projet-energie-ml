@@ -1,4 +1,4 @@
-"""Constantes communes du projet (décisions figées, voir CLAUDE.md).
+"""Constantes communes du projet (décisions figées par l'équipe).
 
 Règle (café 2) : une constante partagée est définie UNE SEULE FOIS, ici.
 Tous les modules de src/ et tous les notebooks l'importent depuis ce fichier :

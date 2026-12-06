@@ -1,9 +1,25 @@
 # Projet energie-ml — Prédiction de la consommation des appareils électroménagers
 
+Projet de Machine Learning — Licence IDS4, Faculté des Sciences de Tunis (Université de Tunis El Manar).
+Sujet 2 : prévision de la consommation énergétique.
+
+- **Auteurs :** Fares Rmedi et Mohamed Samir Berrached
+- **Encadrante :** Pr. Houda Alaya
+
+## Livrables
+| Livrable | Où le trouver |
+|---|---|
+| **Rapport complet** (55 pages) | [`docs/rapport/rapport_complet.pdf`](docs/rapport/rapport_complet.pdf) — sources LaTeX dans `docs/rapport/` |
+| Code commun | `src/` |
+| Notebooks (avec leurs résultats affichés) | `notebooks/01` à `10`, dans l'ordre ci-dessous |
+| Résultats chiffrés et figures | `results/` (`metrics.csv`, `ablations.csv`, `test_final.csv`, `figures/`) |
+| Démonstration | `streamlit run app/app.py` |
+
 ## Objectif
-Prédire la consommation énergétique des appareils d'un logement (colonne `Appliances`, en Wh)
-à partir des conditions intérieures/extérieures, avec le dataset UCI
-[Appliances Energy Prediction](https://archive.ics.uci.edu/dataset/374/appliances+energy+prediction).
+Prédire, **une heure à l'avance**, la consommation des appareils d'un logement (colonne `Appliances`, en Wh),
+avec le dataset UCI
+[Appliances Energy Prediction](https://archive.ics.uci.edu/dataset/374/appliances+energy+prediction),
+puis distinguer des profils de journées par K-Means.
 
 ## Installation
 ```bash
@@ -58,4 +74,4 @@ Les figures sont enregistrées dans `results/figures/` (comparaison finale : `19
 
 Démo : `streamlit run app/app.py`
 
-Rapport : `docs/article/rapport.pdf` (sources LaTeX dans `docs/article/`, une section par fichier).
+Rapport complet : `docs/rapport/rapport_complet.pdf` (sources LaTeX dans `docs/rapport/`, un chapitre par fichier).

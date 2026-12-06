@@ -21,7 +21,7 @@ projet-energie-ml/
 |-- results/              metrics.csv, ablations.csv, test_final.csv,
 |                         best_params.json, config_retenue.json, figures/
 |-- app/app.py            démonstration Streamlit
-`-- docs/                 rapport, journal de bord, lexique, feuille de route
+`-- docs/rapport/         ce rapport (sources LaTeX et PDF)
 \end{lstlisting}
 
 \begin{table}[H]
@@ -100,10 +100,10 @@ Le modèle de la démonstration n'est pas recopié : il est construit par
 \var{src/modele\_final.py}, exactement comme dans les notebooks 08 et 10.
 
 \section{Méthode de travail}
-Le projet a été organisé en étapes (\var{docs/ROADMAP.md}) : analyse exploratoire et
-préparation, modèles et réglage, ablations et gel des résultats, rédaction. Chaque session est
-tracée dans \var{docs/JOURNAL.md} (date, auteur, travail fait, décisions, blocages, étape
-suivante), et chaque notion nouvelle est expliquée dans \var{docs/LEXIQUE.md}. Les décisions
-communes (horizon, découpage, purge, variables, constantes, tolérance, configuration retenue)
-sont numérotées et figées dans \var{CLAUDE.md}. Le travail de chacun a été réuni par une
+Le projet a été organisé en étapes : analyse exploratoire et préparation, modèles et réglage,
+ablations et gel des résultats, rédaction. Chaque session a été tracée dans un journal de bord
+(date, auteur, travail fait, décisions, blocages, étape suivante), et chaque notion nouvelle a
+été expliquée dans un lexique commun. Les décisions communes (horizon, découpage, purge,
+variables, constantes, tolérance, configuration retenue) ont été numérotées et figées au fil
+du projet (annexe~\ref{ann:decisions}). Le travail de chacun a été réuni par une
 dizaine de \emph{pull requests} sur GitHub.

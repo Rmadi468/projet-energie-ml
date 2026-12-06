@@ -231,6 +231,14 @@ data/*
 # Notes personnelles de révision (non partagées)
 docs/QUESTIONS_B.md
 
+# Fichiers de travail interne et anciens documents (gardés en local, hors du dépôt rendu)
+CLAUDE.md
+docs/JOURNAL.md
+docs/LEXIQUE.md
+docs/ROADMAP.md
+docs/sujet.pdf
+docs/article/
+
 # Logos de l'université (non versionnés ; le rapport compile aussi sans eux)
 docs/presentation/*.png
 docs/rapport/logos/
